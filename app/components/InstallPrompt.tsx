@@ -150,7 +150,7 @@ export default function InstallPrompt() {
         {/* Icon + text row */}
         <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
           <img
-            src="/icon-512x512.png"
+            src="/icon-512.png"
             alt="Civic"
             style={{ width: 60, height: 60, borderRadius: 16, flexShrink: 0, display: "block" }}
             onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}

@@ -46,6 +46,7 @@ import React, {
 import { useC } from "./tokens";
 import { useLang } from "./LangContext";
 import { saveUser, checkDuplicate, signInUser, pollUserStatus, getUserById } from "./db";
+import Image from "next/image";
 
 // ─── CONSTANTS ───────────────────────────────────────────────
 
@@ -639,23 +640,15 @@ function LandingScreen({
       {/* Logo mark */}
       <div style={{ marginBottom: 32, animation: "fadeup .5s ease both" }}>
         <div style={{
-          width: 72, height: 72, borderRadius: 22,
+          width: 72, height: 72, borderRadius: 10,
           background: C.surface,
           border: `1.5px solid ${C.border2}`,
           display: "flex", alignItems: "center", justifyContent: "center",
           boxShadow: "0 4px 24px rgba(0,0,0,.08)",
         }}>
           {/* Ballot icon */}
-          <svg width="50" height="50" viewBox="0 0 712 707" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M330.936 33.769C346.469 25.4097 365.162 25.4107 380.695 33.77L421.598 55.7817C434.779 62.8753 449.296 67.1377 464.22 68.2964L510.529 71.8921C528.116 73.2576 543.842 83.3642 552.39 98.7944L574.898 139.425C582.152 152.519 592.06 163.954 603.988 172.998L641.003 201.059C655.059 211.716 662.824 228.72 661.673 246.322L658.642 292.671C657.665 307.608 659.818 322.585 664.964 336.641L680.931 380.26C686.994 396.825 684.334 415.327 673.85 429.512L646.24 466.866C637.343 478.903 631.058 492.666 627.787 507.273L617.637 552.6C613.782 569.813 601.541 583.941 585.052 590.206L541.631 606.703C527.638 612.019 514.909 620.199 504.261 630.719L471.217 663.363C458.668 675.76 440.733 681.026 423.474 677.381L378.026 667.785C363.381 664.692 348.25 664.692 333.604 667.785L288.157 677.381C270.898 681.026 252.963 675.76 240.414 663.363L207.37 630.719C196.721 620.199 183.993 612.019 170 606.703L126.579 590.206C110.09 583.941 97.8486 569.813 93.9941 552.6L83.8438 507.273C80.5729 492.666 74.2878 478.903 65.3906 466.866L37.7812 429.512C27.2967 415.327 24.6367 396.825 30.7002 380.26L46.667 336.641C51.8125 322.585 53.9662 307.608 52.9893 292.671L49.958 246.322C48.8068 228.72 56.5715 211.716 70.6279 201.059L107.643 172.998C119.571 163.954 129.479 152.519 136.732 139.425L159.241 98.7944C167.789 83.3643 183.515 73.2576 201.102 71.8921L247.411 68.2964C262.335 67.1377 276.852 62.8753 290.033 55.7817L330.936 33.769Z" stroke="url(#paint0_linear_7_29)" stroke-width="55"/>
-<defs>
-<linearGradient id="paint0_linear_7_29" x1="725.315" y1="358.651" x2="-13.6846" y2="358.651" gradientUnits="userSpaceOnUse">
-<stop stop-color="#B20002"/>
-<stop offset="0.504808" stop-color="#65004E"/>
-<stop offset="1" stop-color="#0D00A6"/>
-</linearGradient>
-</defs>
-</svg>
+
+<Image src="/logo.svg" alt="UEH logo" width={40} height={50} priority />
 
 
         </div>
@@ -673,7 +666,7 @@ function LandingScreen({
           fontSize: 11, letterSpacing: "3px", color: C.sub,
           textTransform: "uppercase", marginTop: 4, textAlign: "center",
         }}>
-          FDSE · 2026
+          UEH · 2027
         </div>
       </div>
 
@@ -703,7 +696,7 @@ function LandingScreen({
         marginTop: 36, fontSize: 10, color: C.dim,
         animation: "fadeup .5s ease .24s both", textAlign: "center",
       }}>
-        Vos données sont sécurisées · Accès réservé aux membres FDSE
+        Vos données sont sécurisées · Accès réservé aux membres de l'UEH
       </div>
     </div>
   );
@@ -2494,58 +2487,128 @@ export default function AuthFlow({ onAuth }: { onAuth: (user: UserProfile) => vo
           50%     { opacity: .55; transform: scale(.88); }
         }
         ::-webkit-scrollbar { display: none; }
+
+        .auth-root {
+          position: fixed;
+          inset: 0;
+          background: ${C.bg};
+          font-family: var(--f-sans);
+        }
+        .auth-shell {
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          overflow-y: ${screen === "processing" ? "hidden" : "auto"};
+          background: ${C.bg};
+        }
+        .auth-brand-panel { display: none; }
+
+        /* Tablet and up: center the flow in a card instead of edge-to-edge */
+        @media (min-width: 640px) {
+          .auth-root {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            background: ${C.surface};
+          }
+          .auth-shell {
+            width: 100%;
+            max-width: 440px;
+            height: auto;
+            max-height: calc(100vh - 64px);
+            border-radius: 24px;
+            border: 1.5px solid ${C.border2};
+            box-shadow: 0 24px 64px rgba(0,0,0,.14);
+            overflow-y: auto;
+          }
+        }
+
+        /* Desktop: add a branding panel beside the auth card */
+        @media (min-width: 1024px) {
+          .auth-root {
+            gap: 0;
+            padding: 0;
+          }
+          .auth-brand-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 440px;
+            height: calc(100vh - 64px);
+            max-height: 760px;
+            background: ${C.card};
+            border: 1.5px solid ${C.border2};
+            border-right: none;
+            border-radius: 24px 0 0 24px;
+            padding: 48px;
+            box-sizing: border-box;
+          }
+          .auth-shell {
+            border-radius: 0 24px 24px 0;
+            height: calc(100vh - 64px);
+            max-height: 760px;
+          }
+        }
       `}</style>
 
-      <div style={{
-        position: "fixed", inset: 0,
-        background: C.bg,
-        display: "flex", flexDirection: "column",
-        fontFamily: "var(--f-sans)",
-        overflowY: screen === "processing" ? "hidden" : "auto",
-      }}>
+      <div className="auth-root">
+        <div className="auth-brand-panel">
+          <img src="/logo_ueh_long_form.svg" alt="UEH" style={{ width: "100%", maxWidth: 280, height: "auto", marginBottom: 28 }} />
+          <div style={{
+            fontSize: 15, color: C.sub, textAlign: "center",
+            lineHeight: 1.6, maxWidth: 300,
+          }}>
+            La plateforme électorale et académique de l'Université d'État d'Haïti.
+          </div>
+        </div>
 
-        {screen === "landing" && (
-          <LandingScreen
-            onSignIn={()   => setScreen("signin")}
-            onRegister={()  => setScreen("step1")}
-          />
-        )}
+        <div className="auth-shell">
+          {screen === "landing" && (
+            <LandingScreen
+              onSignIn={()   => setScreen("signin")}
+              onRegister={()  => setScreen("step1")}
+            />
+          )}
 
-        {screen === "signin" && (
-          <SignInScreen
-            onBack={()           => setScreen("landing")}
-            onSuccess={handleSignInSuccess}
-          />
-        )}
+          {screen === "signin" && (
+            <SignInScreen
+              onBack={()           => setScreen("landing")}
+              onSuccess={handleSignInSuccess}
+            />
+          )}
 
-        {screen === "step1" && (
-          <Step1Screen
-            onBack={()   => setScreen("landing")}
-            onNext={handleStep1}
-          />
-        )}
+          {screen === "step1" && (
+            <Step1Screen
+              onBack={()   => setScreen("landing")}
+              onNext={handleStep1}
+            />
+          )}
 
-        {screen === "step2" && (
-          <Step2Screen
-            onBack={()  => setScreen("step1")}
-            onSubmit={handleStep2}
-          />
-        )}
+          {screen === "step2" && (
+            <Step2Screen
+              onBack={()  => setScreen("step1")}
+              onSubmit={handleStep2}
+            />
+          )}
 
-        {screen === "processing" && processingUser && (
-          <ProcessingScreen
-            user={processingUser}
-            onDoneRef={processingDoneRef}
-            rehydrated={!!rehydratedUser}
-          />
-        )}
+          {screen === "processing" && processingUser && (
+            <ProcessingScreen
+              user={processingUser}
+              onDoneRef={processingDoneRef}
+              rehydrated={!!rehydratedUser}
+            />
+          )}
 
-        {screen === "biometric_setup" && pendingAuthUser.current && (
-          <BiometricSetupScreen
-            user={pendingAuthUser.current}
-            onDone={handleBioSetupDone}
-          />
-        )}
+          {screen === "biometric_setup" && pendingAuthUser.current && (
+            <BiometricSetupScreen
+              user={pendingAuthUser.current}
+              onDone={handleBioSetupDone}
+            />
+          )}
+        </div>
       </div>
     </>
   );

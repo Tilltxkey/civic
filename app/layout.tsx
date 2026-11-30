@@ -70,9 +70,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" className={`${sans.variable} ${dmMono.variable}`}>
       <head>
-        {/* Force high quality icon [IMAGE ICON: /icon-512x512.png] */}
-        <link rel="icon" href="/icon-512x512.png" sizes="any" />
-        <link rel="apple-touch-icon" href="/icon-512x512.png" />
+        {/* Force high quality icon [IMAGE ICON: /icon-512.png] */}
+        <link rel="icon" href="/icon-512.png" sizes="any" />
+        <link rel="apple-touch-icon" href="/icon-512.png" />
       </head>
       <body>
         <ThemeProvider>

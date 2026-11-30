@@ -83,7 +83,7 @@ export default async function PostSharePage({
       <body style={{ margin: 0, background: "#111", color: "#fff", fontFamily: "sans-serif", display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
         <div style={{ textAlign: "center", padding: 32 }}>
           <div style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Civic</div>
-          <a href={`${BASE}/?post=${params.id}`} style={{ background: "#C47F00", color: "#fff", padding: "12px 28px", borderRadius: 999, textDecoration: "none", fontWeight: 700 }}>
+          <a href={`${BASE}/?post=${params.id}`} style={{ background: "#c3353f", color: "#fff", padding: "12px 28px", borderRadius: 999, textDecoration: "none", fontWeight: 700 }}>
             Voir le post →
           </a>
         </div>

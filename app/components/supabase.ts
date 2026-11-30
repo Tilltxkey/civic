@@ -88,7 +88,7 @@ export const DB_READY = !!(url && key);
 if (typeof window !== "undefined") {
   console.log(
     "%c[Civique DB]%c " + (DB_READY ? "✅ Connected" : "❌ Not configured"),
-    "color:#C47F00;font-weight:700",
+    "color:#c3353f;font-weight:700",
     "color:inherit",
     { url: url ? url.slice(0, 30) + "…" : "MISSING", key: key ? "present" : "MISSING" }
   );

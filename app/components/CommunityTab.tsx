@@ -1261,7 +1261,7 @@ function DMIcon({ count }: { count: number }) {
         </svg>
       </button>
       {count > 0 && (
-        <div style={{ position: "absolute", top: 0, right: 0, width: 16, height: 16, borderRadius: "50%", background: "#C47F00", color: "#fff", fontSize: 9, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--f-mono)" }}>{count}</div>
+        <div style={{ position: "absolute", top: 0, right: 0, width: 16, height: 16, borderRadius: "50%", background: "#c3353f", color: "#fff", fontSize: 9, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--f-mono)" }}>{count}</div>
       )}
     </div>
   );
@@ -1269,7 +1269,7 @@ function DMIcon({ count }: { count: number }) {
 
 // ── ReplyScreen ───────────────────────────────────────────────
 
-function ReplyScreen({ post, onClose, onSubmit, me = { id: "", name: "Moi", handle: "@moi", avatar: "M", color: "#C47F00", tag: "", badge: null }, profilePic = null }: {
+function ReplyScreen({ post, onClose, onSubmit, me = { id: "", name: "Moi", handle: "@moi", avatar: "M", color: "#c3353f", tag: "", badge: null }, profilePic = null }: {
   post: Post; onClose: () => void; onSubmit: (text: string, imgs?: string[]) => void; me?: Author; profilePic?: string | null;
 }) {
   const C = useC();
@@ -2675,7 +2675,7 @@ export function CommunityHeader({ tab, setTab, user, onNotifPostClick }: { tab: 
       <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}` }}>
         {/* Row 1 — Logo centred, icons pinned right */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "20px 16px 15px", position: "relative" }}>
-          <img src="/civic.svg" alt="Civic" style={{ height: 35, objectFit: "contain", display: "block" }} />
+          <img src="/logo.svg" alt="Civic" style={{ height: 35, objectFit: "contain", display: "block" }} />
           <div style={{ position: "absolute", right: 16, top: "43%", transform: "translateY(-50%)", display: "flex", gap: 20, alignItems: "center" }}>
             <NotifBell userId={myId} onClick={() => setShowNotifs(v => !v)} />
             <AppMenu user={user} />
@@ -2712,7 +2712,7 @@ export function CommunityTab({ feedTab, setFeedTab, currentUser, autoOpenCompose
     color:  currentUser.avatarColor,
     tag:    buildAuthorTag(currentUser),
     badge:  currentUser.badge,
-  } : { id: "", name: "Moi", handle: "@moi", avatar: "M", color: "#C47F00", tag: "", badge: null };
+  } : { id: "", name: "Moi", handle: "@moi", avatar: "M", color: "#c3353f", tag: "", badge: null };
 
   const uid = currentUser?.id ?? "";
 

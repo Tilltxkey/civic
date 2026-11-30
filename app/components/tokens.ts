@@ -47,7 +47,7 @@ export const LIGHT: ColorMap = {
   redBg:   "#FDF1EF",
   blue:    "#1358D0",
   blueBg:  "#EEF3FD",
-  gold:    "#C47F00",
+  gold:    "#c3353f",
   goldBg:  "#FDF6E3",
   green:   "#0b971e",
 };

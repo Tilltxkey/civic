@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
   const notifPayload = JSON.stringify({
     title:  payload.title,
     body:   payload.body,
-    icon:   payload.icon  ?? "/icon-192x192.png",
-    badge:  payload.badge ?? "/icon-192x192.png",
+    icon:   payload.icon  ?? "/icon-192.png",
+    badge:  payload.badge ?? "/icon-192.png",
     tag:    payload.tag   ?? "civic",
     data:   payload.data  ?? {},
   });

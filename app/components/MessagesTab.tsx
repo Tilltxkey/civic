@@ -227,7 +227,7 @@ function NewConvoModal({ users, myId, photoCache, onSelect, onClose }: {
                   )}
                 </div>
                 {isChecking && (
-                  <div style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${C.border}`, borderTopColor: "#C47F00", animation: "spin .7s linear infinite", flexShrink: 0 }} />
+                  <div style={{ width: 18, height: 18, borderRadius: "50%", border: `2px solid ${C.border}`, borderTopColor: "#c3353f", animation: "spin .7s linear infinite", flexShrink: 0 }} />
                 )}
                 {isBlocked && (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
@@ -276,7 +276,7 @@ function ChatScreen({ convo, myId, photoCache, myPhoto, onBack, onSend }: {
     <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 150, display: "flex", flexDirection: "column" }}>
       {/* Header */}
       <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#C47F00", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
+        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#c3353f", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
         <Avatar user={convo.with} size={36} photoUrl={otherPhoto} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
@@ -296,7 +296,7 @@ function ChatScreen({ convo, myId, photoCache, myPhoto, onBack, onSend }: {
               {!isMe && <Avatar user={convo.with} size={26} photoUrl={otherPhoto} />}
               <div style={{
                 maxWidth: "72%",
-                background: isMe ? "#C47F00" : C.surface,
+                background: isMe ? "#c3353f" : C.surface,
                 color: isMe ? "#fff" : C.text,
                 borderRadius: isMe ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
                 padding: "9px 14px", fontSize: 14, lineHeight: 1.45,
@@ -325,7 +325,7 @@ function ChatScreen({ convo, myId, photoCache, myPhoto, onBack, onSend }: {
         />
         <button onClick={send} disabled={!text.trim()} style={{
           width: 40, height: 40, borderRadius: "50%",
-          background: text.trim() ? "#C47F00" : C.border2,
+          background: text.trim() ? "#c3353f" : C.border2,
           border: "none", cursor: text.trim() ? "pointer" : "not-allowed",
           display: "flex", alignItems: "center", justifyContent: "center",
           flexShrink: 0, transition: "background .15s",
@@ -480,12 +480,12 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
       <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 140, display: "flex", flexDirection: "column" }}>
         {/* Header */}
         <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#C47F00", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
+          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#c3353f", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
           <div style={{ fontWeight: 700, fontSize: 18, color: C.text, flex: 1 }}>
-            Messages {totalUnread > 0 && <span style={{ fontSize: 12, background: "#C47F00", color: "#fff", borderRadius: 99, padding: "1px 7px", marginLeft: 6, fontWeight: 700 }}>{totalUnread}</span>}
+            Messages {totalUnread > 0 && <span style={{ fontSize: 12, background: "#c3353f", color: "#fff", borderRadius: 99, padding: "1px 7px", marginLeft: 6, fontWeight: 700 }}>{totalUnread}</span>}
           </div>
           {/* New message button */}
-          <button onClick={() => setShowNew(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "#C47F00", padding: 4, WebkitTapHighlightColor: "transparent" }}>
+          <button onClick={() => setShowNew(true)} style={{ background: "none", border: "none", cursor: "pointer", color: "#c3353f", padding: 4, WebkitTapHighlightColor: "transparent" }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
@@ -500,7 +500,7 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
           ) : convos.length === 0 ? (
             <div style={{ textAlign: "center", padding: "48px 16px" }}>
               <div style={{ fontSize: 14, color: C.dim, marginBottom: 16 }}>Aucune conversation</div>
-              <button onClick={() => setShowNew(true)} style={{ background: "#C47F00", color: "#fff", border: "none", borderRadius: 99, padding: "10px 24px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "var(--f-sans)" }}>
+              <button onClick={() => setShowNew(true)} style={{ background: "#c3353f", color: "#fff", border: "none", borderRadius: 99, padding: "10px 24px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "var(--f-sans)" }}>
                 Envoyer un message
               </button>
             </div>
@@ -516,7 +516,7 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
               <div style={{ position: "relative" }}>
                 <Avatar user={c.with} size={48} photoUrl={photoCache[c.with.id] ?? c.with.profilePhoto} />
                 {c.unread > 0 && (
-                  <div style={{ position: "absolute", top: 0, right: 0, width: 14, height: 14, borderRadius: "50%", background: "#C47F00", border: `2px solid ${C.surface}` }} />
+                  <div style={{ position: "absolute", top: 0, right: 0, width: 14, height: 14, borderRadius: "50%", background: "#c3353f", border: `2px solid ${C.surface}` }} />
                 )}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -538,7 +538,7 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
                 </div>
               </div>
               {c.unread > 0 && (
-                <div style={{ minWidth: 20, height: 20, borderRadius: 99, background: "#C47F00", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 5px" }}>{c.unread}</div>
+                <div style={{ minWidth: 20, height: 20, borderRadius: 99, background: "#c3353f", color: "#fff", fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 5px" }}>{c.unread}</div>
               )}
             </div>
           ))}

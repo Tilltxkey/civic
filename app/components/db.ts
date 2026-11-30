@@ -55,7 +55,7 @@ function fromRow(row: Record<string, unknown>): UserProfile {
     badgePhoto:   (row.badge_photo as string) ?? "",
     profilePhoto: (row.profile_photo as string) ?? "",
     status:       (row.status as "pending" | "verified" | "rejected" | "banned") ?? "verified",
-    avatarColor:  (row.avatar_color as string) ?? "#C47F00",
+    avatarColor:  (row.avatar_color as string) ?? "#c3353f",
     badge:        (row.badge as "gold" | "blue" | "gray" | null) ?? null,
     createdAt:    (row.created_at_iso as string) ?? new Date().toISOString(),
   };

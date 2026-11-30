@@ -35,7 +35,7 @@ type Vacation = typeof VACATIONS[number];
 
 const STATUS_DOT: Record<string, string> = {
   future:             "#B8B6AF",
-  inscription:        "#C47F00",
+  inscription:        "#c3353f",
   inscription_closed: "#B8B6AF",
   ongoing:            "#0b971e",
   past:               "#B8B6AF",

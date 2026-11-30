@@ -19,8 +19,8 @@ self.addEventListener('push', event => {
   const title   = payload.title ?? 'Civic';
   const options = {
     body:    payload.body    ?? '',
-    icon:    payload.icon    ?? '/icon-192x192.png',
-    badge:   payload.badge   ?? '/icon-192x192.png',
+    icon:    payload.icon    ?? '/icon-192.png',
+    badge:   payload.badge   ?? '/icon-192.png',
     data:    payload.data    ?? {},
     tag:     payload.tag     ?? 'civic-notif',       // replaces same-tag notifications
     renotify: payload.renotify ?? false,
