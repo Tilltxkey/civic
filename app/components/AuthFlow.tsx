@@ -1679,14 +1679,11 @@ function Step2Screen({
               }}
             />
             {/* Sheet — outer container: no scroll, fixed height */}
-            <div style={{
-              position: "fixed", bottom: 0, left: 0, right: 0,
+            <div className="sheet" style={{
               zIndex: 401,
               background: C.surface,
-              borderRadius: "20px 20px 0 0",
-              boxShadow: "0 -4px 32px rgba(0,0,0,.18)",
               animation: "sheetUp .28s cubic-bezier(.2,.8,.3,1) both",
-              maxHeight: "80vh",
+              maxHeight: "80dvh",
               display: "flex", flexDirection: "column",
             }}>
               {/* ── Sticky header: handle + title + X — never scrolls ── */}

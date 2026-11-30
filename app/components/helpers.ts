@@ -63,3 +63,31 @@ export function useClock(): { time: string; date: string } {
   }, []);
   return { time, date };
 }
+
+/**
+ * useBreakpoint
+ * Returns "phone" | "tablet" | "laptop" (and "ssr" before the first
+ * measurement). Phone < 600 (or height < 480), tablet 600–1099, laptop ≥ 1100.
+ * Also exposes isWide (tablet or laptop) for convenience.
+ */
+export type Breakpoint = "ssr" | "phone" | "tablet" | "laptop";
+export function useBreakpoint(): { bp: Breakpoint; width: number; isPhone: boolean; isTablet: boolean; isLaptop: boolean; isWide: boolean } {
+  const width = useWindowWidth();
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const fn = () => setHeight(window.innerHeight);
+    fn();
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  // Tablet starts at 600px wide, but a phone in landscape (short height) stays "phone".
+  const bp: Breakpoint =
+    width === 0 ? "ssr" : width < 600 || height < 480 ? "phone" : width < 1100 ? "tablet" : "laptop";
+  return {
+    bp, width,
+    isPhone:  bp === "phone",
+    isTablet: bp === "tablet",
+    isLaptop: bp === "laptop",
+    isWide:   bp === "tablet" || bp === "laptop",
+  };
+}

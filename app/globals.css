@@ -53,3 +53,158 @@ body {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* ═════════════════════════════════════════════════════════════
+   RESPONSIVE LAYER  (phone < 600 or short · tablet 600–1099 · laptop ≥ 1100)
+   Shared classes used by sheets, modals and page columns.
+   ═════════════════════════════════════════════════════════════ */
+
+:root {
+  --col-max: none;      /* readable single-column width */
+  --sheet-max: 520px;    /* modal width on wide screens   */
+  --rail-w: 124px;       /* tablet icon rail              */
+  --sidebar-w: 280px;    /* laptop sidebar                */
+  --panel-w: 340px;      /* laptop right panel            */
+}
+
+/* Real viewport height on mobile browsers (URL bar aware) */
+html, body { height: 100%; }
+body { min-height: 100dvh; }
+
+/* Centered readable column — use on page content wrappers */
+.page-col { width: 100%; max-width: var(--col-max); margin-inline: auto; }
+
+/* Backdrop for sheets/modals */
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); }
+
+/* Bottom sheet on phone → centered modal on tablet/laptop.
+   Add class="sheet" to any fixed bottom:0/left:0/right:0 panel and
+   drop its inline left/right/bottom. */
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  max-height: 92dvh; overflow-y: auto;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (min-width: 600px) and (min-height: 480px) {
+  .sheet {
+    /* centered with auto margins (no transform → safe with slide-up animations) */
+    inset: 0; margin: auto; height: fit-content;
+    width: min(var(--sheet-max), calc(100vw - 48px));
+    max-height: 86dvh;
+    border-radius: 20px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.35);
+  }
+}
+
+/* Full-screen overlay (thread, composer…) → framed panel on wide screens */
+.fullscreen-pane { position: fixed; inset: 0; display: flex; flex-direction: column; }
+@media (min-width: 600px) and (min-height: 480px) {
+  .fullscreen-pane {
+    inset: 3vh 0; margin-inline: auto;
+    width: min(720px, calc(100vw - 48px));
+    border-radius: 16px; overflow: hidden;
+    /* dim everything around the pane */
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 24px 80px rgba(0,0,0,.35);
+  }
+}
+
+/* Desktop-class pointers: visible thin scrollbars, hover, focus */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { display: block; width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(128,128,128,.35); border-radius: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  button, [role="button"], a { cursor: pointer; }
+  button:not(:disabled):hover { filter: brightness(.96); }
+}
+:focus-visible { outline: 2px solid #1358D0; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* Fixed elements that must align with the content column on wide screens */
+@media (min-width: 600px) and (min-height: 480px) {
+  .community-top { left: var(--rail-w) !important; }
+  .fab { bottom: 24px !important; right: 24px !important; }
+}
+@media (min-width: 1100px) {
+  .community-top { left: var(--sidebar-w) !important; right: var(--panel-w) !important; }
+  .fab { right: calc(var(--panel-w) + 24px) !important; }
+}
+
+/* ── Wide-screen UI scale ───────────────────────────────────
+   --z is the text/UI zoom applied to the content column (.app-zoom).
+   Tablet portrait is the most aggressive (small-looking text otherwise).
+   Fixed children inside .app-zoom live in zoomed units, so offsets and
+   viewport-sized boxes are divided by --z.                            */
+:root { --z: 1; }
+@media (min-width: 600px) and (min-height: 480px) and (max-width: 1099px) and (orientation: portrait)  { :root { --z: 1.25; } }
+@media (min-width: 600px) and (min-height: 480px) and (max-width: 1099px) and (orientation: landscape) { :root { --z: 1.15; } }
+@media (min-width: 1100px) { :root { --z: 1.05; } }
+
+.app-zoom { zoom: var(--z); }
+.nav-icon svg { width: 28px; height: 28px; }
+
+.app-zoom .sheet { max-height: calc(86dvh / var(--z)); }
+@media (min-width: 600px) and (min-height: 480px) {
+  .app-zoom .sheet { width: min(var(--sheet-max), calc((100vw - 48px) / var(--z))); }
+  .app-zoom .fullscreen-pane { width: min(720px, calc((100vw - 48px) / var(--z))); }
+  .community-top { left: calc(var(--rail-w) / var(--z)) !important; }
+  .fab { bottom: calc(24px / var(--z)) !important; right: calc(24px / var(--z)) !important; }
+  .zfix { height: calc(100dvh / var(--z)) !important; }
+  .zdrawer { zoom: var(--z); height: calc(100dvh / var(--z)) !important; }
+}
+@media (min-width: 1100px) {
+  .community-top { left: calc(var(--sidebar-w) / var(--z)) !important; right: calc(var(--panel-w) / var(--z)) !important; }
+  .fab { right: calc((var(--panel-w) + 24px) / var(--z)) !important; }
+}
+
+/* ── Treemap tab: card grids on tablet / laptop ── */
+.msg-wrap { display: contents; }
+@media (min-width: 600px) and (min-height: 480px) {
+  .thesis-grid {
+    display: grid; align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px; padding: 12px;
+  }
+  .thesis-grid > *:not(.thesis-card) { grid-column: 1 / -1; }
+  .thesis-card { border: 1px solid rgba(128,128,128,.22) !important; border-radius: 14px; margin-bottom: 0 !important; }
+
+  .races-grid {
+    display: grid; align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .races-grid > *:not(.race-row) { grid-column: 1 / -1; }
+  .race-row {
+    border: 1px solid rgba(128,128,128,.22) !important;
+    border-radius: 14px; padding: 14px 16px !important;
+  }
+}
+
+/* ── Messages: list + chat side by side on laptop ── */
+@media (min-width: 1100px) {
+  .msg-wrap {
+    display: flex; position: fixed; z-index: 140;
+    inset: 3vh 0; margin-inline: auto;
+    width: min(1120px, calc((100vw - 48px) / var(--z)));
+    border-radius: 16px; overflow: hidden;
+    box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 24px 80px rgba(0,0,0,.35);
+  }
+  .msg-wrap > .fullscreen-pane {
+    position: relative !important; inset: auto !important; margin: 0 !important;
+    width: auto !important; height: auto !important; border-radius: 0 !important;
+    box-shadow: none !important; transform: none !important; animation: none !important;
+    flex: 1 1 0; min-width: 0;
+  }
+  .msg-wrap > .fullscreen-pane:first-child { flex: 0 0 380px; border-right: 1px solid rgba(128,128,128,.25); }
+  .msg-back { display: none !important; }
+}
+
+/* Zoomed layouts: keep the floating CTA icon still (sub-pixel shimmer under zoom) */
+.app-zoom .cta-float { animation: none !important; }
+/* …and replace the animated pulse rings with a static halo (they shimmer under zoom) */
+.app-zoom .cta-ring { animation: none !important; opacity: .12 !important; transform: scale(1.7); will-change: auto; }
+.app-zoom .cta-ring2 { opacity: .06 !important; transform: scale(2.3); }

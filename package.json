@@ -13,6 +13,7 @@
     "next": "16.1.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "sharp": "^0.35.6",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

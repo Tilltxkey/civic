@@ -81,4 +81,8 @@ export function useC(): ColorMap {
   return isDark ? DARK : LIGHT;
 }
 
-export const BREAK = 768;
+export const BREAK = 600;
+/** Tablet starts here (rail nav + single column). */
+export const BREAK_TABLET = BREAK;
+/** Laptop starts here (sidebar + feed + right panel). */
+export const BREAK_LAPTOP = 1100;

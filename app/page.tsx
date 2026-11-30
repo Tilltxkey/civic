@@ -43,7 +43,6 @@ import Treemap, { PDFViewer, ThesesHeader } from "./components/Treemap";
 import { CommunityHeader } from "./components/CommunityTab";
 import { CommunityTab } from "./components/CommunityTab";
 import type { Thesis } from "./components/Treemap";
-import DesktopGate from "./components/DesktopGate";
 import { UserSync } from "./components/UserSync";
 import AuthFlow    from "./components/AuthFlow";
 import type { UserProfile } from "./components/AuthFlow";
@@ -62,9 +61,9 @@ import {
   INITIAL_REPORTING,
   ALL_RACES,
 } from "./components/data";
-import { useWindowWidth } from "./components/helpers";
+import { useWindowWidth, useBreakpoint } from "./components/helpers";
 import { ElectionProvider, useElection, POSTS, OVERLAY_SECS } from "./components/ElectionContext";
-import { C, BREAK }        from "./components/tokens";
+import { C }               from "./components/tokens";
 
 // ─── localStorage key for session persistence ─────────────────
 const SESSION_KEY = "civique_user_id";
@@ -201,6 +200,105 @@ function ElectionCountdownOverlay({
   );
 }
 
+// ─── ADAPTIVE NAVIGATION (tablet rail / laptop sidebar) ──────
+type TabId = "results" | "vote" | "community";
+type NavItem = { id: TabId; label: string; icon: ReactNode };
+
+function SideNav({ items, active, onSelect, compact, user }: {
+  items: NavItem[]; active: TabId; onSelect: (t: TabId) => void;
+  compact: boolean; user: UserProfile;
+}) {
+  const C = useC();
+  const { election } = useElection();
+  const status = election?.status ?? "future";
+  const STATUS: Record<string, string> = {
+    future: "Élections à venir", inscription: "Candidatures ouvertes",
+    ongoing: "Élections en cours", past: "Élections passées",
+  };
+  return (
+    <nav aria-label="Navigation principale" style={{
+      width: compact ? "var(--rail-w)" : "var(--sidebar-w)", flexShrink: 0,
+      background: C.surface, borderRight: `1px solid ${C.border}`,
+      display: "flex", flexDirection: "column",
+      alignItems: compact ? "center" : "stretch",
+      gap: compact ? 10 : 8, padding: compact ? "20px 0" : "24px 16px",
+    }}>
+      {/* Logo */}
+      <div style={{
+        display: "flex", alignItems: "center", gap: 12,
+        justifyContent: compact ? "center" : "flex-start",
+        padding: compact ? "0 0 18px" : "0 12px 24px",
+      }}>
+        <img src="/logo.svg" alt="Civic" style={{ height: compact ? 46 : 44, width: "auto", display: "block" }} />
+        {!compact && <span style={{ fontWeight: 700, fontSize: 24, color: C.text, letterSpacing: "-.3px" }}>Civic</span>}
+      </div>
+      <div style={{
+        flex: compact ? 1 : "0 0 auto", display: "flex", flexDirection: "column",
+        justifyContent: compact ? "center" : "flex-start",
+        alignItems: compact ? "center" : "stretch",
+        gap: compact ? 22 : 12, width: "100%",
+      }}>
+      {items.map(({ id, label, icon }) => {
+        const isActive = active === id;
+        return (
+          <button key={id} onClick={() => onSelect(id)}
+            title={label} aria-label={label} aria-current={isActive ? "page" : undefined}
+            style={{
+              display: "flex", flexDirection: compact ? "column" : "row",
+              alignItems: "center", gap: compact ? 4 : 14,
+              width: compact ? "calc(100% - 16px)" : "auto", padding: compact ? "16px 8px 14px" : "14px 16px",
+              border: "none", borderRadius: compact ? 20 : 16, cursor: "pointer",
+              fontFamily: "var(--f-sans)", fontSize: compact ? 14 : 17,
+              fontWeight: isActive ? 700 : 500,
+              background: isActive ? C.goldBg : "transparent",
+              color: isActive ? C.gold : C.sub,
+            }}>
+            <span className="nav-icon" style={{ lineHeight: 1, display: "flex" }}>{icon}</span>
+            <span style={{ whiteSpace: "nowrap" }}>{label}</span>
+          </button>
+        );
+      })}
+      </div>
+      {!compact && (
+        <div style={{ marginTop: "auto", padding: "16px", borderTop: `1px solid ${C.border}`, fontSize: 15, color: C.sub, lineHeight: 1.5 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.text, fontWeight: 600 }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: status === "ongoing" ? C.green : C.dim }} />
+            {STATUS[status] ?? ""}
+          </div>
+          {user?.nom && <div style={{ marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.nom}</div>}
+        </div>
+      )}
+    </nav>
+  );
+}
+
+// Laptop-only right panel: live election context beside the feed.
+function RightPanel({ user }: { user: UserProfile }) {
+  const C = useC();
+  const { election } = useElection();
+  const status = election?.status ?? "future";
+  const TEXT: Record<string, string> = {
+    future: "Aucune élection n'est ouverte pour le moment.",
+    inscription: "Les candidatures sont ouvertes. Déposez la vôtre depuis l'onglet Vote.",
+    ongoing: "Le vote est en cours. Rendez-vous dans l'onglet Vote.",
+    past: "Les élections sont terminées.",
+  };
+  return (
+    <aside aria-label="Informations" style={{
+      width: "var(--panel-w)", flexShrink: 0, overflowY: "auto",
+      background: C.bg, borderLeft: `1px solid ${C.border}`, padding: 20,
+    }}>
+      <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 16, padding: 18 }}>
+        <div style={{ fontWeight: 700, fontSize: 16, color: C.text, marginBottom: 8 }}>Élections</div>
+        <div style={{ fontSize: 14, color: C.sub, lineHeight: 1.6 }}>{TEXT[status] ?? ""}</div>
+      </div>
+      {user?.faculty && (
+        <div style={{ marginTop: 14, fontSize: 13, color: C.sub, padding: "0 4px" }}>{user.faculty}</div>
+      )}
+    </aside>
+  );
+}
+
 // ─── APP SHELL ───────────────────────────────────────────────
 // Lives inside ElectionProvider so it can call useElection()
 // and keep selectedRaceId in sync with the active post.
@@ -229,6 +327,7 @@ function AppShell({
 }: AppShellProps) {
   const C = useC();
   const { t } = useLang();
+  const { isPhone, isLaptop } = useBreakpoint();
 
   // ── Double back-press to exit ─────────────────────────────
   const backPressedRef = useRef(false);
@@ -237,6 +336,9 @@ function AppShell({
   const toastTimerRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    // Hijacking history only makes sense on touch devices (phones/tablets);
+    // on laptops it would break the browser back button.
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
     history.pushState({ civic: true }, "");
 
     const onPopState = () => {
@@ -269,7 +371,7 @@ function AppShell({
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!swipeRef.current) return;
+    if (!swipeRef.current || !isPhone) return;
     const dx = e.changedTouches[0].clientX - swipeRef.current.x;
     const dy = e.changedTouches[0].clientY - swipeRef.current.y;
     swipeRef.current = null;
@@ -391,6 +493,35 @@ function AppShell({
 
   const handleOverlayDone = useCallback(() => setOverlay(null), []);
 
+  const navItems: NavItem[] = [
+    { id: "community", label: t("nav.community"), icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <circle cx="9.5" cy="8" r="3" stroke="currentColor" strokeWidth="1.7" fill="none"/>
+        <path d="M3 19c0-3 2.9-5 6.5-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+        <circle cx="16.5" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
+        <path d="M20.5 18.5c0-2.2-1.8-3.8-4-3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    )},
+    { id: "vote",      label: t("nav.vote"), icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <circle cx="10" cy="7" r="2.5" stroke="currentColor" strokeWidth="1.7"/>
+        <path d="M4 7h3.5M12.5 7H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+        <circle cx="10" cy="12" r="2.5" fill="currentColor" stroke="currentColor" strokeWidth="1.5"/>
+        <path d="M8.7 12l.9.9 1.7-1.8" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M12.5 12H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+        <circle cx="10" cy="17" r="2.5" stroke="currentColor" strokeWidth="1.7"/>
+        <path d="M12.5 17H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+      </svg>
+    )},
+    { id: "results",   label: t("nav.theses"), icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z" stroke="currentColor" strokeWidth="1.7"/>
+        <path d="M9 7h7M9 11h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+    )},
+          ];
+
   return (
     <>
       {/* ── Full-screen pre-election countdown overlay ── */}
@@ -403,15 +534,24 @@ function AppShell({
       )}
 
       {/* Outer shell — fixed to viewport */}
-      <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: isPhone ? "column" : "row" }}>
 
-        {/* ── Tab headers ── */}
-        {activeTab === "vote"      && <Header user={user} />}
+        {/* Tablet rail / laptop sidebar */}
+        {!isPhone && (
+          <SideNav items={navItems} active={activeTab} onSelect={setActiveTab} compact={!isLaptop} user={user} />
+        )}
+
+        {/* Center column — .app-zoom scales text/UI up on tablet (see globals.css) */}
+        <div className="app-zoom" style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
+
+        {/* ── Tab headers ── (Header hidden on wide screens: the sidebar carries status) */}
+        {isPhone && activeTab === "vote" && <Header user={user} />}
         {activeTab === "results"   && <ThesesHeader user={user} />}
         {/* CommunityHeader is now inside CommunityTab's scroll container — scrolls with feed like X */}
 
         {/* Scrollable content */}
         <div id="main-scroll" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", background: C.bg }}>
+          <div style={{ width: "100%", flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
           {activeTab === "vote" && (!user || (user.year >= 1 && !!user.field)) && (
             <Race votesA={vA} votesB={vB} reporting={rep} selectedRaceId={selectedRaceId} onCardClick={handleCardClick} />
           )}
@@ -441,44 +581,21 @@ function AppShell({
               onComposeClosed={() => setComposePrefill("")}
             />
           )}
+          </div>
+        </div>
         </div>
 
-        {/* ── NavBar ── */}
-        <div style={{
+        {isLaptop && <RightPanel user={user} />}
+
+        {/* ── NavBar (phone only) ── */}
+        {isPhone && <div style={{
           position: "fixed", bottom: 0, left: 0, right: 0,
           zIndex: 10, background: C.surface, borderTop: `1px solid ${C.border}`,
           display: "flex", alignItems: "stretch",
           paddingTop: "5px",
           paddingBottom: "env(safe-area-inset-bottom)",
         }}>
-          {([
-            { id: "community", label: t("nav.community"), icon: (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <circle cx="9.5" cy="8" r="3" stroke="currentColor" strokeWidth="1.7" fill="none"/>
-                <path d="M3 19c0-3 2.9-5 6.5-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                <circle cx="16.5" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.5" fill="none"/>
-                <path d="M20.5 18.5c0-2.2-1.8-3.8-4-3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            )},
-            { id: "vote",      label: t("nav.vote"), icon: (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <circle cx="10" cy="7" r="2.5" stroke="currentColor" strokeWidth="1.7"/>
-                <path d="M4 7h3.5M12.5 7H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                <circle cx="10" cy="12" r="2.5" fill="currentColor" stroke="currentColor" strokeWidth="1.5"/>
-                <path d="M8.7 12l.9.9 1.7-1.8" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M12.5 12H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                <circle cx="10" cy="17" r="2.5" stroke="currentColor" strokeWidth="1.7"/>
-                <path d="M12.5 17H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-              </svg>
-            )},
-            { id: "results",   label: t("nav.theses"), icon: (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
-                <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z" stroke="currentColor" strokeWidth="1.7"/>
-                <path d="M9 7h7M9 11h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            )},
-          ] as { id: "results"|"vote"|"community"; label: string; icon: ReactNode }[]).map(({ id, label, icon }) => {
+          {navItems.map(({ id, label, icon }) => {
             const isActive = activeTab === id;
             return (
               <button
@@ -510,7 +627,7 @@ function AppShell({
               </button>
             );
           })}
-        </div>
+        </div>}
       </div>
 
       {/* Sync user into ProfileContext */}
@@ -569,6 +686,12 @@ export default function Page() {
         localStorage.removeItem("civique_post_prefill");
         setActiveTab("community");
         setComposePrefill(prefill);
+      }
+      // Shared-post deep link (/?post=<id>) -> open the community tab
+      const sharedPost = new URLSearchParams(window.location.search).get("post");
+      if (sharedPost) {
+        setActiveTab("community");
+        window.history.replaceState(null, "", window.location.pathname);
       }
       setHydrated(true);
     });
@@ -643,14 +766,8 @@ export default function Page() {
       {/* Inject global keyframes once */}
       <style>{CSS}</style>
 
-      {/* ── Desktop: show download gate ── */}
-      {vw >= BREAK ? (
-        <div style={{ animation: "fadeup .4s ease both" }}>
-          <DesktopGate />
-        </div>
-
-      ) : (
-        /* ── Mobile: show the full app ── */
+      {/* Adaptive shell: phone / tablet / laptop handled inside AppShell */}
+      {(
         <ElectionProvider user={user} onUserRefresh={handleUserRefresh}>
           <AppShell
             user={user}

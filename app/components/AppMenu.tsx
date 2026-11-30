@@ -33,9 +33,8 @@ function PhotoSheet({ onCamera, onGallery, onClose }: {
   return (
     <>
       <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.45)", zIndex:220 }} />
-      <div style={{
-        position:"fixed", bottom:0, left:0, right:0,
-        background:C.surface, borderRadius:"20px 20px 0 0",
+      <div className="sheet" style={{
+        background:C.surface,
         zIndex:221, padding:"0 0 40px",
         boxShadow:"0 -4px 24px rgba(0,0,0,.12)",
         animation:"sheetUp .28s cubic-bezier(.2,.8,.3,1) both",
@@ -139,7 +138,7 @@ function CropScreen({ src, onConfirm, onCancel }: {
   const imgTop  = SIZE/2 - imgH/2 + imgOffset.y;
 
   return (
-    <div style={{ position:"fixed", inset:0, background:C.bg, zIndex:222, display:"flex", flexDirection:"column" }}>
+    <div className="fullscreen-pane" style={{ background:C.bg, zIndex:222 }}>
       <div style={{ background:C.surface, borderBottom:`1px solid ${C.border}`, padding:"10px 16px",
         display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
         <button onClick={onCancel} style={{ background:"none", border:"none", color:C.sub, fontSize:15, cursor:"pointer", fontFamily:"var(--f-sans)" }}>{t("crop.cancel")}</button>
@@ -469,9 +468,9 @@ export function AppMenu({ user: userProp }: { user?: import("./AuthFlow").UserPr
               style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,.25)" }} />
           )}
 
-          <div style={{
+          <div className="zdrawer" style={{
             position: "fixed", top: 0, right: 0,
-            width: "60%", height: "100vh",
+            width: "min(60vw, 360px)", height: "100dvh",
             background: C.surface, zIndex: 301,
             borderLeft: `1px solid ${C.border}`,
             boxShadow: "-4px 4px 24px rgba(0,0,0,.12)",

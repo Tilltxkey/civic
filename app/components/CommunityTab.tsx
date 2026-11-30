@@ -502,9 +502,8 @@ function AudienceSheet({ current, options, onPick, onClose }: {
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 300 }} />
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
-        background: C.surface, borderRadius: "20px 20px 0 0",
+      <div className="sheet" style={{
+        background: C.surface,
         zIndex: 301, paddingBottom: "calc(24px + env(safe-area-inset-bottom))",
         boxShadow: "0 -4px 24px rgba(0,0,0,.18)",
         animation: "sheetUp .25s cubic-bezier(.2,.8,.3,1) both",
@@ -905,7 +904,7 @@ function RepostSheet({ post, me, profilePic, isReposted, onClose, onSimpleRepost
   // ── Quote compose screen (shown after tapping "Citer")
   if (quoting) {
     return (
-      <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 230, display: "flex", flexDirection: "column", animation: "fadeup .18s ease both" }}>
+      <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 230, animation: "fadeup .18s ease both" }}>
         {/* Top bar */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", borderBottom: `1px solid ${C.border}`, background: C.surface, flexShrink: 0 }}>
           <button onClick={() => setQuoting(false)} style={{ background: "none", border: "none", cursor: "pointer", color: C.text, fontSize: 20, padding: 4, lineHeight: 1, WebkitTapHighlightColor: "transparent" }}>←</button>
@@ -954,9 +953,8 @@ function RepostSheet({ post, me, profilePic, isReposted, onClose, onSimpleRepost
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 220 }} />
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
-        background: C.surface, borderRadius: "20px 20px 0 0",
+      <div className="sheet" style={{
+        background: C.surface,
         zIndex: 221, padding: "0 0 40px",
         boxShadow: "0 -4px 24px rgba(0,0,0,.12)",
         animation: "sheetUp .28s cubic-bezier(.2,.8,.3,1) both",
@@ -1047,9 +1045,8 @@ function PostMenuSheet({ post, isMine, userId, onClose, onShare, onDelete, onHid
       {/* Backdrop */}
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.45)", zIndex: 220 }} />
       {/* Sheet */}
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
-        background: C.surface, borderRadius: "20px 20px 0 0",
+      <div className="sheet" style={{
+        background: C.surface,
         zIndex: 221, padding: "0 0 40px",
         boxShadow: "0 -4px 24px rgba(0,0,0,.12)",
         animation: "sheetUp .28s cubic-bezier(.2,.8,.3,1) both",
@@ -1301,7 +1298,7 @@ function ReplyScreen({ post, onClose, onSubmit, me = { id: "", name: "Moi", hand
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: useC().bg, zIndex: 130, display: "flex", flexDirection: "column", animation: "fadeup .18s ease both" }}>
+    <div className="fullscreen-pane" style={{ background: useC().bg, zIndex: 130, animation: "fadeup .18s ease both" }}>
       {/* Top bar */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", borderBottom: `1px solid ${C.border}`, background: C.surface, flexShrink: 0 }}>
         <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", color: C.text, fontSize: 20, padding: 4, lineHeight: 1, WebkitTapHighlightColor: "transparent" }}>←</button>
@@ -1495,7 +1492,7 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
   return (
     <>
       {viewerSrc && <ImageViewer src={viewerSrc} onClose={() => setViewerSrc(null)} />}
-      <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 125, display: "flex", flexDirection: "column", animation: "fadeup .18s ease both" }}>
+      <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 125, animation: "fadeup .18s ease both" }}>
         <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: C.text, padding: 4, lineHeight: 1, WebkitTapHighlightColor: "transparent" }}>←</button>
           <span style={{ fontWeight: 700, fontSize: 18, color: C.text }}>Post</span>
@@ -1573,7 +1570,7 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
           ))}
           <div style={{ height: 80 }} />
         </div>
-        <button onClick={() => setShowReply(true)} style={{ position: "fixed", bottom: 80, right: 20, width: 52, height: 52, borderRadius: "50%", background: C.blue, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(29,155,240,.4)", zIndex: 126, WebkitTapHighlightColor: "transparent" }}>
+        <button onClick={() => setShowReply(true)} style={{ position: "absolute", bottom: 80, right: 20, width: 52, height: 52, borderRadius: "50%", background: C.blue, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(29,155,240,.4)", zIndex: 126, WebkitTapHighlightColor: "transparent" }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="#fff" strokeWidth="2" strokeLinejoin="round"/></svg>
         </button>
       </div>
@@ -1638,35 +1635,13 @@ function PostCard({ post, onLike, onRepost, onComment, onDelete, onHide, onView,
     onLike();
   };
 
+  // Share like X: send only the post URL. WhatsApp unfurls it into a rich card
+  // (author, text and image) from the Open Graph tags served at /post/:id.
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowMenuSheet(false);
-
-    const handle = post.author.handle
-      || "@" + post.author.name.toLowerCase().replace(/\s+/g, "");
-    const snippet = post.body.length > 280 ? post.body.slice(0, 280) + "\u2026" : post.body;
-    const postUrl = `https://civicfdse.vercel.app/post/${post.id}`;
-    const waUrl   = `https://wa.me/?text=${encodeURIComponent(postUrl)}`;
-
-    // ── DEBUG: everything WhatsApp will read from the OG page ──
-    console.group("📤 Partager sur WhatsApp");
-    console.log("Post ID       :", post.id);
-    console.log("Author ID     :", post.author.id);
-    console.log("Author name   :", post.author.name);
-    console.log("Author handle :", handle);
-    console.log("Author badge  :", post.author.badge);
-    console.log("Author tag    :", post.author.tag);
-    console.log("Body (full)   :", post.body);
-    console.log("Body (snippet):", snippet);
-    console.log("Post URL      :", postUrl);
-    console.log("WA URL        :", waUrl);
-    console.log("Expected OG title      :", `${post.author.name} (${handle}) sur Civic`);
-    console.log("Expected OG description:", snippet);
-    console.log("Expected OG image      :", "(fetched server-side from civique_users.profile_photo)");
-    console.groupEnd();
-    // ───────────────────────────────────────────────────────────
-
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+    const postUrl = `https://civicfdse.vercel.app/post/${encodeURIComponent(post.id)}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(postUrl)}`, "_blank", "noopener,noreferrer");
   };
 
   const PREVIEW_LEN = 220;
@@ -1713,7 +1688,10 @@ function PostCard({ post, onLike, onRepost, onComment, onDelete, onHide, onView,
             {/* ··· menu — opens PostMenuSheet */}
             <div style={{ flexShrink: 0 }} onClick={e => e.stopPropagation()}>
               <button onClick={e => { e.stopPropagation(); setShowMenuSheet(true); }}
-                style={{ background: "none", border: "none", cursor: "pointer", color: C.dim, padding: "0 4px 0 8px", fontSize: 18, lineHeight: 1, WebkitTapHighlightColor: "transparent" }}>···</button>
+                aria-label="Plus d'options"
+                style={{ background: "none", border: "none", cursor: "pointer", color: C.text, opacity: .75, width: 36, height: 36, margin: "-6px -8px -6px 0", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", WebkitTapHighlightColor: "transparent" }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
             </div>
           </div>
           <div style={{ fontSize: 15, color: C.text, lineHeight: 1.55, marginTop: 8, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
@@ -2095,7 +2073,7 @@ function ComposeModal({ onClose, onPost, me, profilePic = null, initialText = ""
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 200, display: "flex", flexDirection: "column" }}>
+    <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 200 }}>
       {showAudience && (
         <AudienceSheet
           current={audience}
@@ -2511,10 +2489,8 @@ function NotifSheet({ userId, onClose, onPostClick }: { userId: string; onClose:
       <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 310, background: "rgba(0,0,0,.45)" }} />
 
       {/* Bottom sheet */}
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
+      <div className="sheet" style={{
         background: C.surface, zIndex: 311,
-        borderRadius: "22px 22px 0 0",
         boxShadow: "0 -4px 32px rgba(0,0,0,.18)",
         display: "flex", flexDirection: "column",
         maxHeight: "80vh",
@@ -3334,12 +3310,12 @@ export function CommunityTab({ feedTab, setFeedTab, currentUser, autoOpenCompose
            under it. The spacer ref is updated on mount via a callback ref.
            translateY is driven imperatively — no React re-renders, no opacity
            (opacity causes a perceptible delay; translateY alone is instant). ── */}
-      <div ref={headerRef} style={{
+      <div ref={headerRef} className="community-top" style={{
         position: "fixed", top: 0, left: 0, right: 0, zIndex: 30,
         transition: "transform .18s cubic-bezier(.4,0,.2,1)",
         willChange: "transform",
       }}>
-        <CommunityHeader tab={feedTab} setTab={setFeedTab ?? (() => {})} user={currentUser} />
+        <div className="page-col"><CommunityHeader tab={feedTab} setTab={setFeedTab ?? (() => {})} user={currentUser} /></div>
       </div>
       {/* Spacer — same height as the fixed header so content starts below it */}
       <div ref={el => {
@@ -3460,7 +3436,7 @@ export function CommunityTab({ feedTab, setFeedTab, currentUser, autoOpenCompose
       <div style={{ height: 80 }} />
 
       {/* FAB — visibility driven via fabRef, zero re-renders */}
-      <button ref={fabRef} onClick={() => setShowCompose(true)} style={{
+      <button ref={fabRef} className="fab" onClick={() => setShowCompose(true)} style={{
         position: "fixed", bottom: 78, right: 20,
         width: 56, height: 56, borderRadius: "50%",
         background: C.gold, border: "none", cursor: "pointer",

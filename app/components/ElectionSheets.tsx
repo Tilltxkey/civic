@@ -50,10 +50,8 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose?: () 
           cursor: onClose ? "pointer" : "default",
         }}
       />
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
+      <div className="sheet" style={{
         background: C.surface,
-        borderRadius: "22px 22px 0 0",
         zIndex: 201,
         animation: "sheetUp .3s cubic-bezier(.2,.8,.3,1) both",
         boxShadow: "0 -8px 40px rgba(0,0,0,.18)",

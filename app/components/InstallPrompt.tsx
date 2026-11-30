@@ -127,16 +127,11 @@ export default function InstallPrompt() {
 
       {/* Bottom sheet */}
       <div
+        className="sheet"
         style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
           zIndex: 99999,
           background: C.surface,
-          borderRadius: "28px 28px 0 0",
           padding: "8px 24px 40px",
-          boxShadow: "0 -8px 40px rgba(0,0,0,0.3)",
           animation: "ip-slide .35s cubic-bezier(0.2, 0.8, 0.3, 1) both",
           fontFamily: "var(--f-sans)",
         }}

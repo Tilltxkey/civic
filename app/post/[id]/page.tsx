@@ -1,93 +1,36 @@
 // app/post/[id]/page.tsx
+// Public share URL for a post. Crawlers (WhatsApp, X, Telegram…) read the Open Graph
+// tags below; real users are bounced into the app at /?post=<id>.
 import type { Metadata } from "next";
+import { BASE, fetchPost, displayName, displayHandle, snippet } from "../../lib/postData";
+import OpenInApp from "./OpenInApp";
 
-const BASE = "https://civicfdse.vercel.app";
+type Props = { params: Promise<{ id: string }> };
 
-interface PostRow {
-  id:             string;
-  author_id:      string;
-  author_nom:     string;
-  author_prenom:  string;
-  author_handle:  string;
-  body:           string;
-  imgs:           string[];
-}
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  const post   = await fetchPost(id);
 
-async function fetchPost(id: string): Promise<PostRow | null> {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/civique_posts?id=eq.${encodeURIComponent(id)}&select=id,author_id,author_nom,author_prenom,author_handle,body,imgs&limit=1`,
-      {
-        headers: {
-          apikey:        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
-        },
-        next: { revalidate: 60 },
-      }
-    );
-    const rows = await res.json();
-    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function generateMetadata(
-  { params }: { params: { id: string } }
-): Promise<Metadata> {
-  const post = await fetchPost(params.id);
-
-  const nom       = post?.author_nom    ?? "";
-  const prenom    = post?.author_prenom ?? "";
-  const name      = `${nom} ${prenom}`.trim();
-  const rawHandle = (post?.author_handle ?? "").trim();
-  const handle    = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`;
-  const body      = post?.body ?? "";
-
-  const title = post ? `${name} (${handle}) sur Civic` : "Civic";
-  const desc  = post
-    ? (body.length > 200 ? body.slice(0, 200) + "…" : body)
-    : "Le trammmmmpus étudiant";
-
-  // Dynamic OG image — composed server-side with avatar, name, handle, body
-  const ogImage = `${BASE}/post/${params.id}/opengraph-image`;
+  const title = post ? `${displayName(post)} (${displayHandle(post)}) sur Civic` : "Civic";
+  const desc  = post ? snippet(post.body) || "Voir le post sur Civic" : "Le campus étudiant";
+  const url   = `${BASE}/post/${id}`;
+  // /api/og serves the post's own picture (resized) when it has one, else a generated card.
+  const image = `${BASE}/api/og/${id}`;
 
   return {
     metadataBase: new URL(BASE),
     title,
     description: desc,
+    alternates: { canonical: url },
     openGraph: {
-      title,
-      description: desc,
-      url:         `${BASE}/post/${params.id}`,
-      siteName:    "Civic",
-      type:        "article",
-      images: [{ url: ogImage, width: 600, height: 314, alt: title }],
+      title, description: desc, url, siteName: "Civic", type: "article", locale: "fr_FR",
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
-    twitter: {
-      card:        "summary_large_image",
-      title,
-      description: desc,
-      images:      [ogImage],
-    },
+    twitter: { card: "summary_large_image", title, description: desc, images: [image] },
   };
 }
 
-export default async function PostSharePage({
-  params,
-}: {
-  params: { id: string };
-}) {
-  return (
-    <html>
-      <body style={{ margin: 0, background: "#111", color: "#fff", fontFamily: "sans-serif", display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-        <div style={{ textAlign: "center", padding: 32 }}>
-          <div style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>Civic</div>
-          <a href={`${BASE}/?post=${params.id}`} style={{ background: "#c3353f", color: "#fff", padding: "12px 28px", borderRadius: 999, textDecoration: "none", fontWeight: 700 }}>
-            Voir le post →
-          </a>
-        </div>
-      </body>
-    </html>
-  );
+export default async function PostSharePage({ params }: Props) {
+  const { id } = await params;
+  return <OpenInApp postId={id} />;
 }

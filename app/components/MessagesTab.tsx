@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useC } from "./tokens";
+import { useBreakpoint } from "./helpers";
 import { useProfile } from "./ProfileContext";
 import {
   loadConversations, findOrCreateConversation, loadMessages, sendMessage,
@@ -182,10 +183,9 @@ function NewConvoModal({ users, myId, photoCache, onSelect, onClose }: {
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 500 }} />
-      <div style={{
-        position: "fixed", bottom: 0, left: 0, right: 0,
-        background: C.surface, borderRadius: "20px 20px 0 0",
-        zIndex: 501, maxHeight: "80vh", display: "flex", flexDirection: "column",
+      <div className="sheet" style={{
+        background: C.surface,
+        zIndex: 501, maxHeight: "80dvh", display: "flex", flexDirection: "column",
         animation: "sheetUp .28s cubic-bezier(.2,.8,.3,1) both",
       }}>
         <div style={{ width: 36, height: 4, background: C.border2, borderRadius: 99, margin: "12px auto 0" }} />
@@ -273,10 +273,10 @@ function ChatScreen({ convo, myId, photoCache, myPhoto, onBack, onSend }: {
   const otherPhoto = photoCache[convo.with.id] ?? convo.with.profilePhoto;
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 150, display: "flex", flexDirection: "column" }}>
+    <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 150 }}>
       {/* Header */}
       <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#c3353f", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
+        <button className="msg-back" onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#c3353f", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
         <Avatar user={convo.with} size={36} photoUrl={otherPhoto} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
@@ -472,12 +472,16 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
     return unsub;
   }, [openId, myId]);
 
+  const { isLaptop } = useBreakpoint();
   const activeConvo = convos.find(c => c.id === openId);
   const totalUnread = convos.reduce((s, c) => s + c.unread, 0);
 
   return (
     <>
-      <div style={{ position: "fixed", inset: 0, background: C.bg, zIndex: 140, display: "flex", flexDirection: "column" }}>
+      {/* .msg-wrap is transparent (display: contents) below laptop width; on laptop it
+          frames the list and the chat side by side. */}
+      <div className="msg-wrap">
+      <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 140 }}>
         {/* Header */}
         <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 22, color: "#c3353f", padding: "0 4px", WebkitTapHighlightColor: "transparent" }}>‹</button>
@@ -511,7 +515,7 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
             <div key={c.id} onClick={() => openConvo(c.id)} style={{
               display: "flex", gap: 12, alignItems: "center",
               padding: "14px 16px", borderBottom: `1px solid ${C.border}`,
-              background: C.surface, cursor: "pointer", WebkitTapHighlightColor: "transparent",
+              background: isLaptop && c.id === openId ? C.goldBg : C.surface, cursor: "pointer", WebkitTapHighlightColor: "transparent",
             }}>
               <div style={{ position: "relative" }}>
                 <Avatar user={c.with} size={48} photoUrl={photoCache[c.with.id] ?? c.with.profilePhoto} />
@@ -545,6 +549,13 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
+      {/* Laptop: empty right pane until a conversation is chosen */}
+      {isLaptop && !activeConvo && (
+        <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 150, alignItems: "center", justifyContent: "center", color: C.dim, fontSize: 15 }}>
+          Sélectionnez une conversation
+        </div>
+      )}
+
       {/* Active chat */}
       {activeConvo && (
         <ChatScreen
@@ -556,6 +567,7 @@ export function MessagesScreen({ onClose }: { onClose: () => void }) {
           onSend={text => sendMsg(activeConvo.id, text)}
         />
       )}
+      </div>
 
       {/* New conversation picker */}
       {showNew && (

@@ -160,12 +160,8 @@ function VoteSheet({ step, selected, selectedColor, raceId, onSelect, onContinue
       />
 
       {/* Sheet — same positioning as the ticker: fixed, bottom 0, just higher z-index */}
-      <div style={{
-        position: "fixed",
-        bottom: 0,
-        left: 0, right: 0,
+      <div className="sheet" style={{
         background: C.surface,
-        borderRadius: "22px 22px 0 0",
         zIndex: 101,
         animation: "sheetUp .3s cubic-bezier(.2,.8,.3,1) both",
         boxShadow: "0 -8px 40px rgba(0,0,0,.18)",
@@ -529,7 +525,7 @@ function AllRaces({ selectedRaceId, onSelectRace }: { selectedRaceId: string; on
     });
 
   return (
-    <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "14px 16px 6px" }}>
+    <div className="races-grid" style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "14px 16px 6px" }}>
 
       <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "1px", textTransform: "uppercase", color: C.sub, marginBottom: 2 }}>
         {t("treemap.allRaces")}
@@ -546,7 +542,7 @@ function AllRaces({ selectedRaceId, onSelectRace }: { selectedRaceId: string; on
           : slots;
 
         return (
-          <div key={post.id} onClick={() => onSelectRace(post.id)} style={{
+          <div key={post.id} className="race-row" onClick={() => onSelectRace(post.id)} style={{
             borderTop: i === 0 ? "none" : `1px solid ${C.border}`,
             padding: "12px 0 10px",
             cursor: "pointer",
@@ -789,10 +785,10 @@ function ThesesMenu() {
       </button>
 
       {/* Dropdown */}
-      <div style={{
+      <div className="zfix" style={{
         position: "fixed",
         top: 0, right: 0,
-        width: "60%", height: "100vh",
+        width: "min(60vw, 360px)", height: "100dvh",
         background: C.surface,
         zIndex: 82,
         borderLeft: `1px solid ${C.border}`,
@@ -1264,7 +1260,7 @@ function ThesesTab({ onTabChange, onOpenThesis }: { onTabChange: (t: "results"|"
       </div>
 
       {/* ── Scrollable list ── */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div className="thesis-grid" style={{ flex: 1, overflowY: "auto" }}>
 
         {/* Loading skeleton — shimmer version matching real thesis card layout */}
         {loading && (
@@ -1330,7 +1326,7 @@ function ThesesTab({ onTabChange, onOpenThesis }: { onTabChange: (t: "results"|"
 
         {/* Results */}
         {!loading && results.map(({ thesis: th, titleSegs, authorSegs }, i) => (
-          <div key={th.id} onClick={() => onOpenThesis(th)} style={{
+          <div key={th.id} className="thesis-card" onClick={() => onOpenThesis(th)} style={{
             display: "flex", gap: 14, alignItems: "flex-start",
             padding: "14px 16px",
             borderBottom: `1px solid ${C.border}`,
@@ -1605,8 +1601,11 @@ export default function Treemap({
     const id = requestAnimationFrame(() => {
       if (!outerRef.current) return;
       const ro = new ResizeObserver(entries => {
-        const { width, height } = entries[0].contentRect;
-        setSize({ w: Math.floor(width), h: Math.floor(height) });
+        // offsetWidth/Height are in the same units as the initial read below
+        // (contentRect can differ under CSS zoom → 1px ping-pong "jiggle").
+        const el = entries[0].target as HTMLElement;
+        const w = Math.floor(el.offsetWidth), h = Math.floor(el.offsetHeight);
+        setSize(prev => (Math.abs(prev.w - w) < 2 && Math.abs(prev.h - h) < 2) ? prev : { w, h });
       });
       ro.observe(outerRef.current);
       setSize({ w: Math.floor(outerRef.current.offsetWidth), h: Math.floor(outerRef.current.offsetHeight) });
@@ -2145,8 +2144,8 @@ function ElectionCTAButton({
         animation: "voterIn .5s cubic-bezier(.2,.8,.3,1) both",
       }}>
         {/* Pulse rings */}
-        <div style={{ position:"absolute", width:56, height:56, borderRadius:"50%", background:btnColor, opacity:0, animation:"voterPulse 2.2s ease-out infinite", pointerEvents:"none" }} />
-        <div style={{ position:"absolute", width:56, height:56, borderRadius:"50%", background:btnColor, opacity:0, animation:"voterPulse2 2.2s ease-out .7s infinite", pointerEvents:"none" }} />
+        <div className="cta-ring" style={{ position:"absolute", width:56, height:56, borderRadius:"50%", background:btnColor, opacity:0, animation:"voterPulse 2.2s ease-out infinite", pointerEvents:"none" }} />
+        <div className="cta-ring cta-ring2" style={{ position:"absolute", width:56, height:56, borderRadius:"50%", background:btnColor, opacity:0, animation:"voterPulse2 2.2s ease-out .7s infinite", pointerEvents:"none" }} />
 
         <button
           onClick={handlePress}
@@ -2164,7 +2163,7 @@ function ElectionCTAButton({
             outline:"none", WebkitTapHighlightColor:"transparent",
           }}
         >
-          <div style={{ animation:"voterIconFloat 3s ease-in-out infinite", lineHeight:1 }}>
+          <div className="cta-float" style={{ animation:"voterIconFloat 3s ease-in-out infinite", lineHeight:1 }}>
             {IconMap[icon]}
           </div>
           <div style={{
