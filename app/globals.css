@@ -140,7 +140,7 @@ body { min-height: 100dvh; }
    Fixed children inside .app-zoom live in zoomed units, so offsets and
    viewport-sized boxes are divided by --z.                            */
 :root { --z: 1; }
-@media (min-width: 600px) and (min-height: 480px) and (max-width: 1099px) and (orientation: portrait)  { :root { --z: 1.25; } }
+@media (min-width: 600px) and (min-height: 480px) and (max-width: 1099px) and (orientation: portrait)  { :root { --z: 1.15; } }
 @media (min-width: 600px) and (min-height: 480px) and (max-width: 1099px) and (orientation: landscape) { :root { --z: 1.15; } }
 @media (min-width: 1100px) { :root { --z: 1.05; } }
 

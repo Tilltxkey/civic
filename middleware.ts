@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-const BOT_UA = /facebookexternalhit|whatsapp|twitterbot|linkedinbot|telegrambot|discordbot|slackbot|googlebot|bingbot|Iframely|metainspector/i;
+const BOT_UA = /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|telegrambot|discordbot|slackbot|slack-imgproxy|applebot|pinterest|skypeuripreview|signal|vkshare|redditbot|embedly|mastodon|googlebot|bingbot|Iframely|metainspector/i;
 
 export const config = {
   matcher: "/post/:id*",

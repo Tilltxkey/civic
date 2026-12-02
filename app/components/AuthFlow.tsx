@@ -41,10 +41,10 @@
  */
 
 import React, {
-  useState, useRef, useCallback, useEffect,
+  useState, useRef, useEffect,
 } from "react";
 import { useC } from "./tokens";
-import { useLang } from "./LangContext";
+import PhotoCropper from "./PhotoCropper";
 import { saveUser, checkDuplicate, signInUser, pollUserStatus, getUserById } from "./db";
 import Image from "next/image";
 
@@ -383,244 +383,7 @@ function StepDots({ step }: { step: 1 | 2 }) {
 }
 
 // ─── FLEXIBLE CROP SCREEN ────────────────────────────────────
-// Supports both square and free-rectangle aspect ratios.
-// "square"    → circular mask preview, outputs square JPEG
-// "rectangle" → 4:3 mask preview, outputs 4:3 JPEG (badge/ID friendly)
-
-type CropMode = "square" | "rectangle";
-
-function FlexCropScreen({
-  src, mode, onConfirm, onCancel,
-}: {
-  src:       string;
-  mode:      CropMode;
-  onConfirm: (dataUrl: string) => void;
-  onCancel:  () => void;
-}) {
-  const C = useC();
-  const { t } = useLang();
-
-  const DISPLAY_W = typeof window !== "undefined" ? Math.min(window.innerWidth - 48, 300) : 280;
-  const DISPLAY_H = mode === "square" ? DISPLAY_W : Math.round(DISPLAY_W * 3 / 4);
-
-  const [offset, setOffset]     = useState({ x: 0, y: 0 });
-  const [scale, setScale]       = useState(1);
-  const [natSize, setNatSize]   = useState({ w: 1, h: 1 });
-  const [ready, setReady]       = useState(false);
-  const [pinchStart, setPinchStart] = useState<{ dist: number; scale: number } | null>(null);
-  const dragging  = useRef(false);
-  const lastPtr   = useRef({ x: 0, y: 0 });
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  const clamp = useCallback((ox: number, oy: number, s: number, nw: number, nh: number) => {
-    const imgW = nw * s;
-    const imgH = nh * s;
-    const maxX = Math.max(0, (imgW - DISPLAY_W) / 2);
-    const maxY = Math.max(0, (imgH - DISPLAY_H) / 2);
-    return { x: Math.max(-maxX, Math.min(maxX, ox)), y: Math.max(-maxY, Math.min(maxY, oy)) };
-  }, [DISPLAY_W, DISPLAY_H]);
-
-  const handleLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    const s = Math.max(DISPLAY_W / img.naturalWidth, DISPLAY_H / img.naturalHeight);
-    setScale(s);
-    setNatSize({ w: img.naturalWidth, h: img.naturalHeight });
-    setOffset({ x: 0, y: 0 });
-    setReady(true);
-  }, [DISPLAY_W, DISPLAY_H]);
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    dragging.current = true;
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragging.current) return;
-    const dx = e.clientX - lastPtr.current.x;
-    const dy = e.clientY - lastPtr.current.y;
-    lastPtr.current = { x: e.clientX, y: e.clientY };
-    setOffset(prev => clamp(prev.x + dx, prev.y + dy, scale, natSize.w, natSize.h));
-  };
-  const onPointerUp = () => { dragging.current = false; };
-
-  // Pinch-to-zoom
-  const onTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      setPinchStart({ dist: Math.hypot(dx, dy), scale });
-    }
-  };
-  const onTouchMove = (e: React.TouchEvent) => {
-    if (e.touches.length === 2 && pinchStart) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const newDist = Math.hypot(dx, dy);
-      const newScale = Math.max(
-        Math.max(DISPLAY_W / natSize.w, DISPLAY_H / natSize.h),
-        Math.min(4, pinchStart.scale * (newDist / pinchStart.dist))
-      );
-      setScale(newScale);
-      setOffset(prev => clamp(prev.x, prev.y, newScale, natSize.w, natSize.h));
-    }
-  };
-
-  const handleConfirm = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !ready) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const OUT_W = mode === "square" ? 400 : 600;
-    const OUT_H = mode === "square" ? 400 : 450;
-    canvas.width  = OUT_W;
-    canvas.height = OUT_H;
-
-    const img = new window.Image();
-    img.onload = () => {
-      // Map display crop window → natural image coordinates
-      const cx = natSize.w / 2 - offset.x / scale;
-      const cy = natSize.h / 2 - offset.y / scale;
-      const halfW = (DISPLAY_W / 2) / scale;
-      const halfH = (DISPLAY_H / 2) / scale;
-
-      if (mode === "square") {
-        // Circular clip for profile photos
-        ctx.beginPath();
-        ctx.arc(OUT_W / 2, OUT_H / 2, OUT_W / 2, 0, Math.PI * 2);
-        ctx.clip();
-      }
-      ctx.drawImage(
-        img,
-        cx - halfW, cy - halfH, halfW * 2, halfH * 2,
-        0, 0, OUT_W, OUT_H,
-      );
-      onConfirm(canvas.toDataURL("image/jpeg", 0.92));
-    };
-    img.src = src;
-  }, [ready, natSize, offset, scale, DISPLAY_W, DISPLAY_H, mode, src, onConfirm]);
-
-  const imgW    = natSize.w * scale;
-  const imgH    = natSize.h * scale;
-  const imgLeft = DISPLAY_W / 2 - imgW / 2 + offset.x;
-  const imgTop  = DISPLAY_H / 2 - imgH / 2 + offset.y;
-
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "#000", zIndex: 500, display: "flex", flexDirection: "column" }}>
-      {/* Top bar */}
-      <div style={{
-        background: "rgba(0,0,0,.8)", backdropFilter: "blur(8px)",
-        padding: "10px 16px",
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        flexShrink: 0,
-      }}>
-        <button onClick={onCancel} style={{
-          background: "none", border: "none", color: C.sub, fontSize: 15,
-          cursor: "pointer", fontFamily: "var(--f-sans)", padding: "4px 0",
-        }}>
-          Annuler
-        </button>
-        <span style={{ color: "#fff", fontSize: 15, fontWeight: 700, fontFamily: "var(--f-sans)" }}>
-          {mode === "square" ? "Recadrer en carré" : "Recadrer le document"}
-        </span>
-        <button onClick={handleConfirm} style={{
-          background: "none", border: "none", color: C.gold,
-          fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "var(--f-sans)",
-        }}>
-          OK
-        </button>
-      </div>
-
-      {/* Canvas area */}
-      <div style={{
-        flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
-        position: "relative", overflow: "hidden",
-      }}>
-        {/* SVG mask overlay */}
-        <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 3 }}>
-          <defs>
-            <mask id={`crop-mask-${mode}`}>
-              <rect width="100%" height="100%" fill="white"/>
-              {mode === "square"
-                ? <circle cx="50%" cy="50%" r={DISPLAY_W / 2} fill="black"/>
-                : <rect x="50%" y="50%" width={DISPLAY_W} height={DISPLAY_H}
-                    transform={`translate(-${DISPLAY_W/2},-${DISPLAY_H/2})`} fill="black"/>
-              }
-            </mask>
-          </defs>
-          <rect width="100%" height="100%" fill="rgba(0,0,0,0.55)" mask={`url(#crop-mask-${mode})`}/>
-          {/* Crop border */}
-          {mode === "square"
-            ? <circle cx="50%" cy="50%" r={DISPLAY_W / 2} fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.5"/>
-            : <rect x="50%" y="50%" width={DISPLAY_W} height={DISPLAY_H}
-                transform={`translate(-${DISPLAY_W/2},-${DISPLAY_H/2})`}
-                fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.5" rx="6"/>
-          }
-          {/* Rule-of-thirds grid for rectangle mode */}
-          {mode === "rectangle" && [1, 2].map(n => (
-            <React.Fragment key={n}>
-              <line
-                x1={`calc(50% - ${DISPLAY_W/2}px + ${(DISPLAY_W/3)*n}px)`}
-                y1={`calc(50% - ${DISPLAY_H/2}px)`}
-                x2={`calc(50% - ${DISPLAY_W/2}px + ${(DISPLAY_W/3)*n}px)`}
-                y2={`calc(50% + ${DISPLAY_H/2}px)`}
-                stroke="rgba(255,255,255,.2)" strokeWidth="1"
-              />
-              <line
-                x1={`calc(50% - ${DISPLAY_W/2}px)`}
-                y1={`calc(50% - ${DISPLAY_H/2}px + ${(DISPLAY_H/3)*n}px)`}
-                x2={`calc(50% + ${DISPLAY_W/2}px)`}
-                y2={`calc(50% - ${DISPLAY_H/2}px + ${(DISPLAY_H/3)*n}px)`}
-                stroke="rgba(255,255,255,.2)" strokeWidth="1"
-              />
-            </React.Fragment>
-          ))}
-        </svg>
-
-        {/* Drag + pinch capture layer */}
-        <div
-          style={{ position: "absolute", inset: 0, zIndex: 4, cursor: "grab", touchAction: "none" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={() => setPinchStart(null)}
-        />
-
-        {/* The image */}
-        {ready && (
-          <img
-            src={src} draggable={false} alt="crop"
-            style={{
-              position: "absolute",
-              left: `calc(50% - ${DISPLAY_W/2}px + ${imgLeft}px)`,
-              top:  `calc(50% - ${DISPLAY_H/2}px + ${imgTop}px)`,
-              width: imgW, height: imgH,
-              userSelect: "none", pointerEvents: "none", zIndex: 1,
-            }}
-          />
-        )}
-        <img src={src} onLoad={handleLoad} style={{ display: ready ? "none" : "block", opacity: 0, position: "absolute" }} alt="" />
-      </div>
-
-      {/* Hint */}
-      <div style={{
-        background: "rgba(0,0,0,.8)", backdropFilter: "blur(8px)",
-        textAlign: "center", padding: "14px 20px 36px",
-        fontSize: 12, color: "rgba(255,255,255,.5)",
-        fontFamily: "var(--f-sans)", flexShrink: 0,
-      }}>
-        {mode === "square"
-          ? "Glissez pour centrer · Pincez pour zoomer"
-          : "Ajustez le document dans le cadre · Pincez pour zoomer"
-        }
-      </div>
-      <canvas ref={canvasRef} style={{ display: "none" }} />
-    </div>
-  );
-}
+// Implémenté dans ./PhotoCropper.tsx (cadre redimensionnable, ratios, rotation).
 
 // ─── SCREEN: LANDING ─────────────────────────────────────────
 
@@ -1552,19 +1315,23 @@ function Step2Screen({
   const C = useC();
   const [photo, setPhoto]     = useState<string | null>(null);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [origSrc, setOrigSrc] = useState<string | null>(null); // photo d'origine, pour pouvoir recadrer à nouveau
   const [sheet, setSheet]     = useState<"why" | "tips" | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setCropSrc(URL.createObjectURL(file));
+    if (origSrc) URL.revokeObjectURL(origSrc);
+    const url = URL.createObjectURL(file);
+    setOrigSrc(url);
+    setCropSrc(url);
     e.target.value = "";
   };
 
   if (cropSrc) {
     return (
-      <FlexCropScreen
+      <PhotoCropper
         src={cropSrc}
         mode="rectangle"
         onCancel={() => setCropSrc(null)}
@@ -1819,17 +1586,32 @@ function Step2Screen({
                 }}
               >✕</button>
             </div>
-            <button
-              onClick={() => fileRef.current?.click()}
-              style={{
-                marginTop: 10, background: "none", border: "none",
-                color: C.gold, fontSize: 13, fontWeight: 600,
-                cursor: "pointer", fontFamily: "var(--f-sans)",
-                padding: 0, WebkitTapHighlightColor: "transparent",
-              }}
-            >
-              Reprendre la photo
-            </button>
+            <div style={{ display: "flex", gap: 18, marginTop: 10 }}>
+              {origSrc && (
+                <button
+                  onClick={() => setCropSrc(origSrc)}
+                  style={{
+                    background: "none", border: "none",
+                    color: C.gold, fontSize: 13, fontWeight: 600,
+                    cursor: "pointer", fontFamily: "var(--f-sans)",
+                    padding: 0, WebkitTapHighlightColor: "transparent",
+                  }}
+                >
+                  Recadrer
+                </button>
+              )}
+              <button
+                onClick={() => fileRef.current?.click()}
+                style={{
+                  background: "none", border: "none",
+                  color: C.gold, fontSize: 13, fontWeight: 600,
+                  cursor: "pointer", fontFamily: "var(--f-sans)",
+                  padding: 0, WebkitTapHighlightColor: "transparent",
+                }}
+              >
+                Reprendre la photo
+              </button>
+            </div>
           </div>
         ) : (
           <button
@@ -1904,6 +1686,44 @@ function Step2Screen({
 
 const PENDING_KEY = "civique_pending_v1";
 
+// Step indicator: every state is a layer that cross-fades (no mount/unmount,
+// no scale-wobble) so transitions between states are smooth.
+function StepIndicator({ state }: { state: "done" | "working" | "idle" }) {
+  const C = useC();
+  const done = state === "done";
+  return (
+    <div style={{ position: "relative", width: 24, height: 24, flexShrink: 0 }}>
+      {/* base track */}
+      <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: C.border }} />
+      {/* idle dot */}
+      <div style={{
+        position: "absolute", left: 9, top: 9, width: 6, height: 6, borderRadius: "50%",
+        background: C.dim, opacity: state === "idle" ? 1 : 0, transition: "opacity .3s ease",
+      }} />
+      {/* spinner */}
+      <div style={{
+        position: "absolute", inset: 0, borderRadius: "50%", boxSizing: "border-box",
+        border: `2px solid ${C.gold}33`, borderTopColor: C.gold,
+        opacity: state === "working" ? 1 : 0, transition: "opacity .3s ease",
+        animation: "pcSpin .9s linear infinite",
+      }} />
+      {/* gold fill */}
+      <div style={{
+        position: "absolute", inset: 0, borderRadius: "50%", background: C.gold,
+        boxShadow: `0 0 0 4px ${C.goldBg}`,
+        opacity: done ? 1 : 0, transform: `scale(${done ? 1 : 0.5})`,
+        transition: "opacity .25s ease, transform .45s cubic-bezier(.34,1.56,.64,1)",
+      }} />
+      {/* check that draws itself */}
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ position: "absolute", inset: 0 }}>
+        <path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          style={{ strokeDasharray: 16, strokeDashoffset: done ? 0 : 16, transition: "stroke-dashoffset .35s ease .18s" }} />
+      </svg>
+    </div>
+  );
+}
+
 function ProcessingScreen({
   user,
   onDoneRef,
@@ -1916,7 +1736,7 @@ function ProcessingScreen({
   const C = useC();
   const [phase, setPhase]           = useState<number>(rehydrated ? 1 : 0);
   const [rejected, setRejected]     = useState(false);
-  const [elapsed, setElapsed]       = useState(0);
+  const [showTip, setShowTip]       = useState(false);
   const approvedUserRef             = useRef<UserProfile | null>(null);
 
   useEffect(() => {
@@ -1954,14 +1774,12 @@ function ProcessingScreen({
       });
     }
 
-    const ticker = setInterval(() => {
-      if (cancelled) return;
-      setElapsed(s => s + 1);
-    }, 1000);
+    // One-shot timer (no per-second re-render → no layout churn)
+    const tipTimer = setTimeout(() => { if (!cancelled) setShowTip(true); }, 15000);
 
     return () => {
       cancelled = true;
-      clearInterval(ticker);
+      clearTimeout(tipTimer);
       stopPolling?.();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1978,25 +1796,34 @@ function ProcessingScreen({
 
   const allDone = phase >= 3;
 
-  // ── Step labels ───────────────────────────────────────────
-  const steps = [
+  // ── Step states ───────────────────────────────────────────
+  type StepState = "done" | "working" | "idle";
+  const steps: { label: string; state: StepState; badge?: boolean }[] = [
     {
       label: "Enregistrement de vos informations",
-      done:  phase >= 1 || phase === -1,
-      active: phase === 0,
+      state: phase >= 1 || phase === -1 ? "done" : "working",
     },
     {
       label: "En attente de confirmation admin",
-      done:  phase >= 2,
-      active: phase === 1,
-      pending: phase === 1,
+      state: phase >= 2 ? "done" : phase === 1 ? "working" : "idle",
+      badge: true,
     },
     {
       label: "Accès accordé",
-      done:  phase >= 3,
-      active: phase === 2 || phase === 3,
+      state: phase >= 3 ? "done" : phase === 2 ? "working" : "idle",
     },
   ];
+
+  // Ring geometry + helper for cross-fading the icon layers
+  const CIRC = 2 * Math.PI * 38;
+  const layer = (on: boolean): React.CSSProperties => ({
+    position: "absolute", inset: 0,
+    display: "flex", alignItems: "center", justifyContent: "center",
+    opacity: on ? 1 : 0,
+    transform: `scale(${on ? 1 : 0.85})`,
+    transition: "opacity .4s ease, transform .5s cubic-bezier(.2,.8,.3,1)",
+  });
+  const titleKey = allDone ? "done" : phase === 1 ? "wait" : "save";
 
   // ── REJECTED screen ───────────────────────────────────────
   if (rejected) {
@@ -2057,168 +1884,165 @@ function ProcessingScreen({
       textAlign: "center",
     }}>
       <style>{`
-        @keyframes spin {
+        @keyframes pcSpin {
           from { transform: rotate(0deg); }
           to   { transform: rotate(360deg); }
         }
-        @keyframes checkPop {
-          0%   { transform: scale(0); opacity: 0; }
-          60%  { transform: scale(1.2); opacity: 1; }
-          100% { transform: scale(1); opacity: 1; }
+        @keyframes pcHalo {
+          0%   { transform: scale(.92); opacity: .55; }
+          100% { transform: scale(1.5); opacity: 0; }
         }
-        @keyframes pendingPulse {
-          0%,100% { opacity: 1; transform: scale(1); }
-          50%     { opacity: .55; transform: scale(.88); }
+        @keyframes pcBreathe {
+          0%,100% { opacity: 1; }
+          50%     { opacity: .45; }
         }
-        @keyframes pendingRingPulse {
-          0%,100% { stroke-dasharray: 60 180; opacity: 1; }
-          50%     { stroke-dasharray: 30 210; opacity: .5; }
+        @media (prefers-reduced-motion: reduce) {
+          [style*="pcSpin"], [style*="pcHalo"], [style*="pcBreathe"] { animation-duration: 6s !important; }
         }
       `}</style>
 
       {/* ── Animated ring ── */}
       <div style={{ position: "relative", width: 88, height: 88, marginBottom: 36 }}>
-        <svg width="88" height="88" viewBox="0 0 88 88"
-          style={{
-            animation: allDone
-              ? "none"
-              : phase === 1
-                ? "none"           // pending: ring pulses via CSS on the arc
-                : "spin 1.6s linear infinite",
-          }}
-        >
-          <circle cx="44" cy="44" r="38" fill="none" stroke={C.border} strokeWidth="3"/>
-          <circle cx="44" cy="44" r="38" fill="none"
-            stroke={allDone ? C.gold : phase === 1 ? C.gold : C.gold}
-            strokeWidth="3"
-            strokeDasharray={allDone ? "239 0" : phase === 1 ? "60 180" : "60 180"}
-            strokeLinecap="round"
-            style={{
-              transition: allDone ? "stroke-dasharray 1.5s cubic-bezier(.4,0,.2,1)" : "none",
-              animation: phase === 1 ? "pendingRingPulse 2s ease-in-out infinite" : "none",
-            }}
-          />
+        {/* Soft halo that radiates while waiting (fades out once approved) */}
+        <div style={{ position: "absolute", inset: 0, opacity: allDone ? 0 : 1, transition: "opacity .5s ease" }}>
+          <div style={{
+            position: "absolute", inset: 0, borderRadius: "50%",
+            background: C.goldBg, animation: "pcHalo 2.6s ease-out infinite",
+          }} />
+        </div>
+
+        {/* Static track */}
+        <svg width="88" height="88" viewBox="0 0 88 88" style={{ position: "absolute", inset: 0 }}>
+          <circle cx="44" cy="44" r="38" fill="none" stroke={C.border} strokeWidth="3" />
         </svg>
 
-        {/* Icon inside ring */}
-        <div style={{
+        {/* Spinning arc — never stops or snaps between phases, just fades out when done */}
+        <svg width="88" height="88" viewBox="0 0 88 88" style={{
           position: "absolute", inset: 0,
-          display: "flex", alignItems: "center", justifyContent: "center",
+          animation: "pcSpin 1.4s linear infinite",
+          opacity: allDone ? 0 : 1, transition: "opacity .35s ease",
+          willChange: "transform",
+        }}>
+          <circle cx="44" cy="44" r="38" fill="none" stroke={C.gold} strokeWidth="3"
+            strokeLinecap="round" strokeDasharray={`${CIRC * 0.28} ${CIRC}`} />
+        </svg>
+
+        {/* Completion ring that draws itself from the top */}
+        <svg width="88" height="88" viewBox="0 0 88 88" style={{
+          position: "absolute", inset: 0, transform: "rotate(-90deg)",
+          opacity: allDone ? 1 : 0, transition: "opacity .2s ease",
+        }}>
+          <circle cx="44" cy="44" r="38" fill="none" stroke={C.gold} strokeWidth="3"
+            strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={allDone ? 0 : CIRC}
+            style={{ transition: "stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)" }} />
+        </svg>
+
+        {/* Icon layers — cross-fade instead of swapping */}
+        <div style={layer(phase === 0 || phase === -1)}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="3" width="16" height="18" rx="2.5" fill={C.gold} opacity=".15" />
+            <rect x="4" y="3" width="16" height="18" rx="2.5" stroke={C.gold} strokeWidth="1.5" />
+            <path d="M8 8.5h8M8 12h8M8 15.5h5" stroke={C.gold} strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div style={layer(phase === 1 || phase === 2)}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke={C.gold} strokeWidth="1.6" />
+            <path d="M12 12l2.6 2.6" stroke={C.gold} strokeWidth="1.6" strokeLinecap="round" />
+            {/* minute hand turns slowly */}
+            <path d="M12 12V7.2" stroke={C.gold} strokeWidth="1.6" strokeLinecap="round"
+              style={{ transformOrigin: "12px 12px", animation: "pcSpin 8s linear infinite" }} />
+          </svg>
+        </div>
+        <div style={layer(allDone)}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+            <path d="M5 13l4 4L19 7" stroke={C.gold} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+              style={{ strokeDasharray: 22, strokeDashoffset: allDone ? 0 : 22, transition: "stroke-dashoffset .45s ease .35s" }} />
+          </svg>
+        </div>
+      </div>
+
+      {/* ── Title (fixed height + fade-in on change → no layout jump) ── */}
+      <div style={{ minHeight: 26, marginBottom: 10 }}>
+        <div key={`t-${titleKey}`} style={{
+          fontWeight: 700, fontSize: 20, color: C.text,
+          letterSpacing: "-.4px", lineHeight: 1.3,
+          animation: "fadeup .35s ease both",
         }}>
           {allDone
-            ? <svg width="30" height="30" viewBox="0 0 24 24" fill="none"
-                style={{ animation: "checkPop .4s cubic-bezier(.2,.8,.3,1) both" }}>
-                <path d="M5 13l4 4L19 7" stroke={C.gold} strokeWidth="2.5"
-                  strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+            ? "Bienvenue dans Civic !"
             : phase === 1
-              /* hourglass / clock pulsing when pending */
-              ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none"
-                  style={{ animation: "pendingPulse 2s ease-in-out infinite" }}>
-                  <circle cx="12" cy="12" r="9" stroke={C.gold} strokeWidth="1.6"/>
-                  <path d="M12 7v5l3 3" stroke={C.gold} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              : <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                  <rect x="4" y="3" width="16" height="18" rx="2.5" fill={C.gold} opacity=".15"/>
-                  <rect x="4" y="3" width="16" height="18" rx="2.5" stroke={C.gold} strokeWidth="1.5"/>
-                  <path d="M8 8.5h8M8 12h8M8 15.5h5" stroke={C.gold} strokeWidth="1.5" strokeLinecap="round"/>
-                </svg>
+              ? "Vérification en cours…"
+              : "Traitement en cours…"
           }
         </div>
       </div>
 
-      {/* ── Title ── */}
-      <div style={{
-        fontWeight: 700, fontSize: 20, color: C.text,
-        letterSpacing: "-.4px", marginBottom: 10, lineHeight: 1.3,
-      }}>
-        {allDone
-          ? "Bienvenue dans Civic !"
-          : phase === 1
-            ? "Vérification en cours…"
-            : "Traitement en cours…"
-        }
-      </div>
-
-      {/* ── Subtitle ── */}
-      <div style={{
-        fontSize: 13, color: C.sub, lineHeight: 1.6,
-        maxWidth: 280, marginBottom: 40,
-      }}>
-        {allDone
-          ? "Votre compte est actif. Vous pouvez maintenant participer à la vie de votre faculté."
-          : phase === 1
-            ? `Votre dossier a été soumis. Un administrateur doit confirmer votre inscription.${elapsed > 10 ? `\n(${elapsed}s d'attente)` : ""}`
-            : "Vos informations sont en cours d'enregistrement."
-        }
-      </div>
-
-      {/* ── Step circles ── */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 14, width: "100%", maxWidth: 300 }}>
-        {steps.map((s, i) => (
-          <div key={i} style={{
-            display: "flex", alignItems: "center", gap: 12,
-            animation: `fadeup .3s ease ${i * .1}s both`,
-          }}>
-            {/* Circle indicator */}
-            <div style={{
-              width: 24, height: 24, borderRadius: "50%", flexShrink: 0,
-              background: s.done ? C.gold : s.pending ? "transparent" : C.border,
-              border: s.pending ? `2px solid ${C.gold}` : "none",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transition: "background .35s ease",
-              boxShadow: s.done ? `0 0 0 4px ${C.goldBg}` : "none",
-              animation: s.pending ? "pendingPulse 2s ease-in-out infinite" : "none",
-            }}>
-              {s.done
-                ? <svg width="12" height="12" viewBox="0 0 12 12" fill="none"
-                    style={{ animation: "checkPop .35s cubic-bezier(.2,.8,.3,1) both" }}>
-                    <path d="M2 6l3 3 5-5" stroke="#fff" strokeWidth="2"
-                      strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                : s.pending
-                  ? <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.gold, animation: "pendingPulse 2s ease-in-out infinite" }}/>
-                  : <div style={{ width: 6, height: 6, borderRadius: "50%", background: C.dim }}/>
-              }
-            </div>
-
-            {/* Label */}
-            <span style={{
-              fontSize: 13,
-              fontWeight: s.done || s.pending ? 600 : 400,
-              color: s.done ? C.text : s.pending ? C.gold : C.sub,
-              transition: "color .35s ease",
-            }}>
-              {s.label}
-            </span>
-
-            {/* Pulsing "en attente" badge on the pending step */}
-            {s.pending && (
-              <span style={{
-                marginLeft: "auto", fontSize: 10, fontFamily: "var(--f-mono, monospace)",
-                color: C.gold, background: C.goldBg,
-                border: `1px solid ${C.gold}44`,
-                padding: "2px 7px", borderRadius: 4, letterSpacing: ".5px",
-                flexShrink: 0,
-                animation: "pendingPulse 2s ease-in-out infinite",
-              }}>
-                EN ATTENTE
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* ── Waiting tip (shows after 15s) ── */}
-      {phase === 1 && elapsed >= 15 && (
-        <div style={{
-          marginTop: 32, fontSize: 11, color: C.dim,
-          maxWidth: 260, lineHeight: 1.6,
-          animation: "fadeup .4s ease both",
+      {/* ── Subtitle (reserves 3 lines so nothing below shifts) ── */}
+      <div style={{ minHeight: 63, maxWidth: 280, marginBottom: 32 }}>
+        <div key={`s-${titleKey}`} style={{
+          fontSize: 13, color: C.sub, lineHeight: 1.6,
+          animation: "fadeup .35s ease .05s both",
         }}>
-          Vous pouvez fermer cette page. Votre compte sera activé dès qu'un administrateur confirmera votre inscription.
+          {allDone
+            ? "Votre compte est actif. Vous pouvez maintenant participer à la vie de votre faculté."
+            : phase === 1
+              ? "Votre dossier a été soumis. Un administrateur doit confirmer votre inscription."
+              : "Vos informations sont en cours d'enregistrement."
+          }
         </div>
-      )}
+      </div>
+
+      {/* ── Steps ── */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 14, width: "100%", maxWidth: 300 }}>
+        {steps.map((s, i) => {
+          const waiting = s.badge && s.state === "working";
+          return (
+            <div key={i} style={{
+              display: "flex", alignItems: "center", gap: 12, textAlign: "left",
+              animation: `fadeup .3s ease ${i * .1}s both`,
+            }}>
+              <StepIndicator state={s.state} />
+
+              {/* Constant weight → text width never changes between states */}
+              <span style={{
+                flex: 1, minWidth: 0,
+                fontSize: 13, fontWeight: 500,
+                color: s.state === "done" ? C.text : s.state === "working" ? C.gold : C.sub,
+                transition: "color .4s ease",
+              }}>
+                {s.label}
+              </span>
+
+              {/* Badge slot is always reserved; it only fades, so the row never reflows */}
+              {s.badge && (
+                <span style={{
+                  flexShrink: 0, fontSize: 9, fontFamily: "var(--f-mono, monospace)",
+                  color: C.gold, background: C.goldBg,
+                  border: `1px solid ${C.gold}44`,
+                  padding: "2px 6px", borderRadius: 4, letterSpacing: ".5px",
+                  whiteSpace: "nowrap",
+                  opacity: waiting ? 1 : 0,
+                  transition: "opacity .4s ease",
+                  animation: waiting ? "pcBreathe 2.4s ease-in-out infinite" : "none",
+                }}>
+                  EN ATTENTE
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ── Waiting tip (space reserved; fades in after 15s) ── */}
+      <div style={{
+        marginTop: 32, minHeight: 54, maxWidth: 260,
+        fontSize: 11, color: C.dim, lineHeight: 1.6,
+        opacity: phase === 1 && showTip ? 1 : 0,
+        transition: "opacity .6s ease",
+      }}>
+        Vous pouvez fermer cette page. Votre compte sera activé dès qu'un administrateur confirmera votre inscription.
+      </div>
 
 
     </div>

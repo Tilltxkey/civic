@@ -7,9 +7,9 @@ export interface PostRow {
   author_id:     string;
   author_nom:    string;
   author_prenom: string;
-  author_handle: string;
   body:          string;
   imgs?:         string[] | null;
+  audience?:     string | null;   // "everyone" | "faculty:X" | "class:…" — only "everyone" may be previewed publicly
 }
 
 export interface AuthorRow {
@@ -32,30 +32,48 @@ async function sb<T>(path: string, cache: RequestInit = { next: { revalidate: 60
   }
 }
 
-const POST_COLS = "id,author_id,author_nom,author_prenom,author_handle,body";
+// NOTE: only select columns that really exist on civique_posts (see DBPost in components/db.ts).
+// Asking PostgREST for an unknown column (e.g. the old `author_handle`) makes the WHOLE request
+// fail, which made every shared link fall back to the generic "Civic" card.
+const POST_COLS = "id,author_id,author_nom,author_prenom,body";
+
+// `audience` comes from an optional migration — if the column is missing we retry without it.
+async function fetchPostRow(id: string, extra: string, cache?: RequestInit): Promise<PostRow | null> {
+  const q = (cols: string) => `civique_posts?id=eq.${encodeURIComponent(id)}&select=${cols}&limit=1`;
+  return (await sb<PostRow>(q(`${POST_COLS},audience${extra}`), cache))
+      ?? (await sb<PostRow>(q(`${POST_COLS}${extra}`), cache));
+}
 
 /** Light fetch (no images) — for page metadata. */
-export const fetchPost = (id: string) =>
-  sb<PostRow>(`civique_posts?id=eq.${encodeURIComponent(id)}&select=${POST_COLS}&limit=1`);
+export const fetchPost = (id: string) => fetchPostRow(id, "");
 
-/** Includes imgs (can be several MB of base64) — never cached by Next's data cache. */
-export const fetchPostWithImages = (id: string) =>
-  sb<PostRow>(`civique_posts?id=eq.${encodeURIComponent(id)}&select=${POST_COLS},imgs&limit=1`, { cache: "no-store" });
+/** Includes imgs — never cached by Next's data cache. */
+export const fetchPostWithImages = (id: string) => fetchPostRow(id, ",imgs", { cache: "no-store" });
+
+/** Posts limited to a faculty / class must not leak their content into public link previews. */
+export const isPublic = (p: PostRow) => !p.audience || p.audience === "everyone";
 
 export const fetchAuthor = (authorId: string) =>
   sb<AuthorRow>(`civique_users?id=eq.${encodeURIComponent(authorId)}&select=profile_photo,avatar_color&limit=1`, { cache: "no-store" });
 
-/** Decode the first usable image of a post (base64 data URL or http URL) into bytes. */
+/** data: URL or http(s) URL → bytes (null if it can't be read). */
+export async function imageToBuffer(u: string): Promise<Buffer | null> {
+  try {
+    const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(u);
+    if (m) return Buffer.from(m[1], "base64");
+    if (/^https?:\/\//i.test(u)) {
+      const r = await fetch(u);
+      if (r.ok) return Buffer.from(await r.arrayBuffer());
+    }
+  } catch { /* unreadable */ }
+  return null;
+}
+
+/** First usable image of a post, as bytes. */
 export async function firstImageBuffer(p: PostRow): Promise<Buffer | null> {
   for (const u of p.imgs ?? []) {
-    try {
-      const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(u);
-      if (m) return Buffer.from(m[1], "base64");
-      if (/^https?:\/\//i.test(u)) {
-        const r = await fetch(u);
-        if (r.ok) return Buffer.from(await r.arrayBuffer());
-      }
-    } catch { /* try next image */ }
+    const buf = await imageToBuffer(u);
+    if (buf) return buf;
   }
   return null;
 }
@@ -64,10 +82,10 @@ export function displayName(p: PostRow): string {
   return `${p.author_nom ?? ""} ${p.author_prenom ?? ""}`.trim();
 }
 
+/** Same rule as dbToAuthor() in CommunityTab: @nom.prenom, lowercase, no accents. */
 export function displayHandle(p: PostRow): string {
-  const raw = (p.author_handle ?? "").trim();
-  if (raw) return raw.startsWith("@") ? raw : `@${raw}`;
-  return "@" + displayName(p).toLowerCase().replace(/\s+/g, "");
+  return `@${((p.author_nom ?? "") + "." + (p.author_prenom ?? ""))
+    .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ".")}`;
 }
 
 /** Single-line, trimmed body suitable for og:description. */
