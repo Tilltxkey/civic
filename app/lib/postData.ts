@@ -56,16 +56,16 @@ export const isPublic = (p: PostRow) => !p.audience || p.audience === "everyone"
 export const fetchAuthor = (authorId: string) =>
   sb<AuthorRow>(`civique_users?id=eq.${encodeURIComponent(authorId)}&select=profile_photo,avatar_color&limit=1`, { cache: "no-store" });
 
-/** data: URL or http(s) URL → bytes (null if it can't be read). */
+/** data: URL or http(s) URL → bytes (null if it can't be read). Remote fetches time out after 5 s. */
 export async function imageToBuffer(u: string): Promise<Buffer | null> {
   try {
     const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(u);
     if (m) return Buffer.from(m[1], "base64");
     if (/^https?:\/\//i.test(u)) {
-      const r = await fetch(u);
+      const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
       if (r.ok) return Buffer.from(await r.arrayBuffer());
     }
-  } catch { /* unreadable */ }
+  } catch { /* unreadable or timed out */ }
   return null;
 }
 

@@ -47,7 +47,17 @@ export const metadata: Metadata = {
   title: "Civic",
   description: "La plateforme électorale et académique de l'UEH : posts, élections et vie de campus.",
   manifest: "/manifest.json",
-  
+
+  // Favicon shown by WhatsApp at the right of link previews (X's logo in your screenshot) and in browser tabs.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+
   appleWebApp: {
     capable: true,
     title: "Civic",
@@ -69,11 +79,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" className={`${sans.variable} ${dmMono.variable}`}>
-      <head>
-        {/* Force high quality icon [IMAGE ICON: /icon-512.png] */}
-        <link rel="icon" href="/icon-512.png" sizes="any" />
-        <link rel="apple-touch-icon" href="/icon-512.png" />
-      </head>
       <body>
         <ThemeProvider>
           <ProfileProvider>

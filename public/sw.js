@@ -1,11 +1,42 @@
 // public/sw.js
-const CACHE_NAME = 'civic-cache-v2';
+const CACHE_NAME  = 'civic-cache-v3';
+const OFFLINE_URL = '/offline.html';
 
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+// Precache the offline page (and the logo it shows) so it can be served with no network.
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll([OFFLINE_URL, '/logo.svg']))
+      .then(() => self.skipWaiting())
+  );
+});
+
+// Drop caches from older versions of this worker.
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => clients.claim())
+  );
+});
 
 self.addEventListener('fetch', event => {
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  const req = event.request;
+
+  // Only GETs: leave writes (Supabase inserts, uploads…) entirely to the browser.
+  if (req.method !== 'GET') return;
+
+  // Page loads: network first; if the network is down, show the branded offline page.
+  // It is returned as a normal 200 response, which Android's Trusted Web Activity expects.
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    return;
+  }
+
+  // Everything else: network first, cache if we happen to have it, otherwise a clean network error.
+  event.respondWith(
+    fetch(req).catch(() => caches.match(req).then(res => res || Response.error()))
+  );
 });
 
 // ── Push notification handler ────────────────────────────────

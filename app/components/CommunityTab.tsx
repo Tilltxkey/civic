@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import ReactDOM from "react-dom";
 import type { UserProfile } from "./AuthFlow";
 import { loadPosts, uploadPostImage, insertPost, deletePost as dbDeletePost, insertComment, loadComments, incrementCommentCount, incrementViews, deltaPostLikes, deltaPostReposts, deltaCommentLikes, subscribePostChanges, subscribeCommentChanges, fetchUserPhotos, loadConversations, subscribeConversations, pushNotif, parseNotifBody, fanOutAudienceNotifs, loadNotifs, deleteNotif, clearAllNotifs, subscribeNotifs, type DBPost, type DBComment, type DBNotif } from "./db";
@@ -1155,44 +1155,178 @@ function PostMenuSheet({ post, isMine, userId, onClose, onShare, onDelete, onHid
 
 // ── ImageViewer — fullscreen lightbox ────────────────────────
 
-function ImageViewer({ src, onClose }: { src: string; onClose: () => void }) {
+function ImageViewer({ images, startIndex = 0, onClose }: { images: string[]; startIndex?: number; onClose: () => void }) {
   useLayerBack(onClose);
+  const n = images.length;
+  const scroller = useRef<HTMLDivElement>(null);
+  const [idx, setIdx]           = useState(Math.max(0, Math.min(startIndex, n - 1)));
+  const [dragY, setDragY]       = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+
+  // Land on the tapped image before the first paint (no visible scroll).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = idx * el.clientWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const go = useCallback((i: number) => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTo({ left: Math.max(0, Math.min(n - 1, i)) * el.clientWidth, behavior: "smooth" });
+  }, [n]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape")          onClose();
+      else if (e.key === "ArrowLeft")  go(idx - 1);
+      else if (e.key === "ArrowRight") go(idx + 1);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, go, idx]);
 
-  if (typeof document === "undefined") return null;
+  // Swipe up / down to dismiss (touch only — horizontal swipes are native scroll-snap).
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse") return;
+    touch.current = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const s = touch.current;
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!dragging && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.4) setDragging(true);
+    if (dragging) setDragY(dy);
+  };
+  const endDrag = () => {
+    touch.current = null;
+    if (dragging && Math.abs(dragY) > 110) { onClose(); return; }
+    setDragging(false);
+    setDragY(0);
+  };
+
+  if (typeof document === "undefined" || n === 0) return null;
+
+  const fade   = Math.min(Math.abs(dragY) / 360, 0.7);
+  const chrome = dragging ? 0 : 1; // controls hide while dragging
+
+  const roundBtn: React.CSSProperties = {
+    background: "rgba(255,255,255,.14)", border: "none", borderRadius: "50%",
+    width: 40, height: 40, display: "flex", alignItems: "center", justifyContent: "center",
+    cursor: "pointer", color: "#fff", WebkitTapHighlightColor: "transparent",
+    backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
+  };
+
   return ReactDOM.createPortal(
-    <div onClick={onClose} style={{
-      position: "fixed", inset: 0, zIndex: 500,
-      background: "rgba(0,0,0,.96)",
-      display: "flex", alignItems: "center", justifyContent: "center",
-    }}>
-      {/* Close button */}
-      <button onClick={onClose} style={{
-        position: "absolute", top: 16, right: 16,
-        background: "rgba(255,255,255,.12)", border: "none",
-        borderRadius: "50%", width: 38, height: 38,
-        display: "flex", alignItems: "center", justifyContent: "center",
-        cursor: "pointer", color: "#fff", zIndex: 501,
-        WebkitTapHighlightColor: "transparent",
-      }}>
+    <div
+      role="dialog" aria-modal="true" aria-label="Visionneuse d'images"
+      // stopPropagation: React bubbles portal events to the post card underneath, which would open the post.
+      onClick={e => { e.stopPropagation(); onClose(); }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+      onPointerUp={endDrag} onPointerCancel={endDrag}
+      style={{
+        position: "fixed", inset: 0, zIndex: 500,
+        background: `rgba(0,0,0,${0.96 - fade})`,
+        transition: dragging ? "none" : "background .25s ease",
+        animation: "civicViewerIn .18s ease both",
+        touchAction: "pan-x",
+      }}
+    >
+      <style>{`
+        @keyframes civicViewerIn { from { opacity: 0; } to { opacity: 1; } }
+        .civic-viewer-scroll { scrollbar-width: none; }
+        .civic-viewer-scroll::-webkit-scrollbar { display: none; }
+        .civic-viewer-nav { display: none; }
+        @media (hover: hover) and (pointer: fine) { .civic-viewer-nav { display: flex; } }
+      `}</style>
+
+      {/* Slides — native scroll-snap = smooth, momentum swiping between images */}
+      <div
+        ref={scroller}
+        className="civic-viewer-scroll"
+        onScroll={e => {
+          const el = e.currentTarget;
+          const i = Math.round(el.scrollLeft / (el.clientWidth || 1));
+          if (i !== idx) setIdx(i);
+        }}
+        style={{
+          position: "absolute", inset: 0, display: "flex",
+          overflowX: n > 1 ? "auto" : "hidden", overflowY: "hidden",
+          scrollSnapType: "x mandatory", overscrollBehavior: "contain",
+          touchAction: "pan-x",
+          transform: `translateY(${dragY}px) scale(${1 - Math.min(Math.abs(dragY) / 1500, 0.12)})`,
+          transition: dragging ? "none" : "transform .25s cubic-bezier(.2,.8,.3,1)",
+        }}
+      >
+        {images.map((src, i) => (
+          <div key={i} style={{
+            flex: "0 0 100%", height: "100%", boxSizing: "border-box",
+            scrollSnapAlign: "center", scrollSnapStop: "always",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            padding: "max(64px, env(safe-area-inset-top)) 0 max(28px, env(safe-area-inset-bottom))",
+          }}>
+            {/* contain → the whole image is always visible, never cropped */}
+            <img
+              src={src} alt="" draggable={false}
+              onClick={e => e.stopPropagation()}
+              style={{
+                maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block",
+                userSelect: "none", WebkitUserSelect: "none",
+              }}
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Close */}
+      <button
+        aria-label="Fermer"
+        onClick={e => { e.stopPropagation(); onClose(); }}
+        style={{
+          ...roundBtn, position: "absolute", right: 16,
+          top: "calc(env(safe-area-inset-top, 0px) + 14px)",
+          opacity: chrome, transition: "opacity .15s ease",
+        }}
+      >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
-      {/* Image — contain so full image is visible, never cropped */}
-      <img
-        src={src} alt=""
-        onClick={e => e.stopPropagation()}
-        style={{
-          maxWidth: "100vw", maxHeight: "100vh",
-          objectFit: "contain", display: "block",
-          userSelect: "none", WebkitUserSelect: "none",
-        }}
-      />
+
+      {/* Counter */}
+      {n > 1 && (
+        <div style={{
+          position: "absolute", left: "50%", transform: "translateX(-50%)",
+          top: "calc(env(safe-area-inset-top, 0px) + 22px)",
+          background: "rgba(255,255,255,.14)", color: "#fff", borderRadius: 99,
+          padding: "4px 12px", fontSize: 13, fontWeight: 600, fontVariantNumeric: "tabular-nums",
+          backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
+          opacity: chrome, transition: "opacity .15s ease", pointerEvents: "none",
+        }}>
+          {idx + 1} / {n}
+        </div>
+      )}
+
+      {/* Prev / next arrows — mouse devices only */}
+      {n > 1 && idx > 0 && (
+        <button className="civic-viewer-nav" aria-label="Image précédente"
+          onClick={e => { e.stopPropagation(); go(idx - 1); }}
+          style={{ ...roundBtn, position: "absolute", left: 16, top: "50%", marginTop: -20 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+      {n > 1 && idx < n - 1 && (
+        <button className="civic-viewer-nav" aria-label="Image suivante"
+          onClick={e => { e.stopPropagation(); go(idx + 1); }}
+          style={{ ...roundBtn, position: "absolute", right: 16, top: "50%", marginTop: -20 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
     </div>,
     document.body
   );
@@ -1200,48 +1334,163 @@ function ImageViewer({ src, onClose }: { src: string; onClose: () => void }) {
 
 // ── ImgGrid — responsive 1/2/3/4 images ──────────────────────
 
-function ImgGrid({ imgs, onRemove, onImageClick }: { imgs: string[]; onRemove?: (i: number) => void; onImageClick?: (src: string) => void }) {
-  if (!imgs.length) return null;
-  const n = imgs.length;
-  const isEmoji = (src: string) => !src.startsWith("data:") && !src.startsWith("http");
-  const grid: React.CSSProperties =
-    n === 1 ? { display: "block" } :
-    n === 2 ? { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3 } :
-    n === 3 ? { display: "grid", gridTemplateColumns: "2fr 1fr", gap: 3 } :
-              { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3 };
+// Natural width/height of images already seen. The feed re-renders constantly, so remembering
+// the ratio means a single image gets its final height on the very first paint (no layout jump).
+const IMG_RATIO = new Map<string, number>();
+const ratioKey = (src: string) => src.length > 200 ? `${src.length}:${src.slice(-64)}` : src;
+const isImgUrl = (src: string) => /^(data:|https?:|blob:)/.test(src); // anything else = emoji sticker
+
+// One image, shown at its real shape (X-style): ratio clamped to 4:5 → 2.4:1, never a fixed 260px crop.
+function SingleImage({ src, onOpen, children }: { src: string; onOpen?: () => void; children?: React.ReactNode }) {
+  const key = ratioKey(src);
+  const [ratio, setRatio]   = useState<number | null>(() => IMG_RATIO.get(key) ?? null);
+  const [loaded, setLoaded] = useState(() => IMG_RATIO.has(key));
+  const r = ratio ? Math.min(2.4, Math.max(0.8, ratio)) : 4 / 3; // 4:3 placeholder until we know
   return (
-    <div style={{ ...grid, borderRadius: 12, overflow: "hidden", marginTop: 8 }}>
-      {imgs.map((src, i) => {
-        const emoji = isEmoji(src);
-        return (
-          <div key={i} style={{
-            position: "relative", overflow: "hidden",
-            gridRow: n === 3 && i === 0 ? "1 / 3" : undefined,
-            aspectRatio: n === 1 ? undefined : "1",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            cursor: onImageClick && !emoji ? "pointer" : "default",
-          }} onClick={() => onImageClick && !emoji && onImageClick(src)}>
-            {emoji ? (
-              <div style={{ fontSize: 56, lineHeight: 1, padding: 8 }}>{src}</div>
-            ) : (
-              <img src={src} alt="" style={{
-                width: "100%", height: "100%", objectFit: "cover", display: "block",
-                maxHeight: n === 1 ? 260 : undefined,
-              }} />
-            )}
-            {onRemove && (
-              <button onClick={e => { e.stopPropagation(); onRemove(i); }} style={{
-                position: "absolute", top: 6, right: 6,
-                background: "rgba(0,0,0,.65)", border: "none", borderRadius: "50%",
-                width: 26, height: 26, color: "#fff", fontSize: 13,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: "pointer", WebkitTapHighlightColor: "transparent",
-              }}>✕</button>
-            )}
-          </div>
-        );
-      })}
+    <div
+      onClick={onOpen ? e => { e.stopPropagation(); onOpen(); } : undefined}
+      style={{
+        position: "relative", width: "100%", aspectRatio: String(r), maxHeight: 520,
+        cursor: onOpen ? "pointer" : "default", WebkitTapHighlightColor: "transparent",
+      }}
+    >
+      <img
+        src={src} alt="" loading="lazy" decoding="async" draggable={false}
+        onLoad={e => {
+          const im = e.currentTarget;
+          if (im.naturalWidth && im.naturalHeight) {
+            const v = im.naturalWidth / im.naturalHeight;
+            IMG_RATIO.set(key, v);
+            setRatio(v);
+          }
+          setLoaded(true);
+        }}
+        style={{
+          position: "absolute", inset: 0, width: "100%", height: "100%",
+          objectFit: "cover", display: "block",
+          opacity: loaded ? 1 : 0, transition: "opacity .25s ease",
+        }}
+      />
+      {children}
     </div>
+  );
+}
+
+function ImgGrid({ imgs, onRemove }: { imgs: string[]; onRemove?: (i: number) => void }) {
+  const C = useC();
+  const [open, setOpen] = useState<number | null>(null);
+  if (!imgs.length) return null;
+
+  const shown    = imgs.slice(0, 4);
+  const extra    = imgs.length - shown.length;
+  const n        = shown.length;
+  const urls     = imgs.filter(isImgUrl);
+  const viewable = !onRemove;                                   // tapping opens the lightbox (not in the composer)
+  const openAt   = (i: number) => setOpen(imgs.slice(0, i).filter(isImgUrl).length);
+
+  const frame: React.CSSProperties = {
+    position: "relative", marginTop: 10, borderRadius: 16, overflow: "hidden",
+    border: `1px solid ${C.border}`, background: C.border,
+  };
+
+  const removeBtn = (i: number) => onRemove && (
+    <button
+      aria-label="Retirer l'image"
+      onClick={e => { e.stopPropagation(); onRemove(i); }}
+      style={{
+        position: "absolute", top: 8, right: 8, zIndex: 2,
+        background: "rgba(0,0,0,.65)", border: "none", borderRadius: "50%",
+        width: 28, height: 28, color: "#fff", fontSize: 13,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        cursor: "pointer", WebkitTapHighlightColor: "transparent",
+      }}
+    >✕</button>
+  );
+
+  const viewer = open !== null && (
+    <ImageViewer images={urls} startIndex={open} onClose={() => setOpen(null)} />
+  );
+
+  // ── 1 image → natural shape ──
+  if (n === 1) {
+    const src = shown[0];
+    return (
+      <>
+        <div style={frame}>
+          {isImgUrl(src) ? (
+            <SingleImage src={src} onOpen={viewable ? () => openAt(0) : undefined}>
+              {removeBtn(0)}
+            </SingleImage>
+          ) : (
+            <div style={{
+              position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
+              padding: 20, fontSize: 72, lineHeight: 1, background: C.surface,
+            }}>
+              {src}
+              {removeBtn(0)}
+            </div>
+          )}
+        </div>
+        {viewer}
+      </>
+    );
+  }
+
+  // ── 2 / 3 / 4 images → one 16:9 frame, cells filled edge to edge (same layouts as X) ──
+  //   2: [ 1 | 2 ]      3: [ 1 | 2 ]  (1 spans both rows)      4: [ 1 | 2 ]
+  //                        [   | 3 ]                               [ 3 | 4 ]
+  const grid: React.CSSProperties = {
+    display: "grid", gap: 2, width: "100%", aspectRatio: "16 / 9",
+    gridTemplateColumns: "1fr 1fr",
+    gridTemplateRows: n === 2 ? "1fr" : "1fr 1fr",
+  };
+
+  return (
+    <>
+      <div style={frame}>
+        <div style={grid}>
+          {shown.map((src, i) => {
+            const canOpen = viewable && isImgUrl(src);
+            return (
+              <div
+                key={i}
+                role={canOpen ? "button" : undefined}
+                tabIndex={canOpen ? 0 : undefined}
+                aria-label={canOpen ? `Voir l'image ${i + 1} sur ${imgs.length}` : undefined}
+                onClick={canOpen ? e => { e.stopPropagation(); openAt(i); } : undefined}
+                onKeyDown={canOpen ? e => { if (e.key === "Enter") { e.stopPropagation(); openAt(i); } } : undefined}
+                style={{
+                  position: "relative", overflow: "hidden", minWidth: 0, minHeight: 0,
+                  gridRow: n === 3 && i === 0 ? "1 / span 2" : undefined,
+                  cursor: canOpen ? "pointer" : "default", WebkitTapHighlightColor: "transparent",
+                }}
+              >
+                {isImgUrl(src) ? (
+                  <img
+                    src={src} alt="" loading="lazy" decoding="async" draggable={false}
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  />
+                ) : (
+                  <div style={{
+                    position: "absolute", inset: 0, background: C.surface,
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44,
+                  }}>{src}</div>
+                )}
+                {i === 3 && extra > 0 && (
+                  <div style={{
+                    position: "absolute", inset: 0, background: "rgba(0,0,0,.55)", color: "#fff",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 24, fontWeight: 700,
+                  }}>+{extra}</div>
+                )}
+                {removeBtn(i)}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {viewer}
+    </>
   );
 }
 
@@ -1389,7 +1638,6 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
   // ← CHANGED: initialise with autoOpenReply so the reply screen opens on mount when triggered from the comment icon
   const [showReply, setShowReply] = useState(autoOpenReply);
   const [toast, setToast]         = useState(false);
-  const [viewerSrc, setViewerSrc] = useState<string | null>(null);
   const [comments, setComments]   = useState<Comment[]>([]);
   const [commentPhotoCache, setCommentPhotoCache] = useState<Record<string, string>>(photoCache);
 
@@ -1491,7 +1739,6 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
 
   return (
     <>
-      {viewerSrc && <ImageViewer src={viewerSrc} onClose={() => setViewerSrc(null)} />}
       <div className="fullscreen-pane" style={{ background: C.bg, zIndex: 125, animation: "fadeup .18s ease both" }}>
         <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
           <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: C.text, padding: 4, lineHeight: 1, WebkitTapHighlightColor: "transparent" }}>←</button>
@@ -1512,7 +1759,7 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
             <div style={{ fontSize: 17, color: C.text, lineHeight: 1.6, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
               <RichText text={post.body} knownHandles={knownHandles} />
             </div>
-            {post.imgs.length > 0 && <ImgGrid imgs={post.imgs} onImageClick={src => setViewerSrc(src)} />}
+            {post.imgs.length > 0 && <ImgGrid imgs={post.imgs} />}
             <div style={{ fontSize: 13, color: C.dim, marginTop: 12, paddingBottom: 12, borderBottom: `1px solid ${C.border}` }}>
               {fmtTime(post.createdAt)} · <span style={{ color: C.text, fontWeight: 600 }}>{fmtNum(post.views)}</span> vues
             </div>
@@ -1551,7 +1798,7 @@ function PostDetailScreen({ post, onClose, onComment, onLike, onRepost, me, prof
                 </div>
                 <div style={{ fontSize: 11, color: C.sub, marginBottom: 4 }}>{c.author.tag}</div>
                 <div style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}><RichText text={c.body} knownHandles={knownHandles} /></div>
-                {c.imgs.length > 0 && <ImgGrid imgs={c.imgs} onImageClick={src => setViewerSrc(src)} />}
+                {c.imgs.length > 0 && <ImgGrid imgs={c.imgs} />}
                 <div style={{ display: "flex", gap: 20, marginTop: 10, alignItems: "center" }}>
                   <button onClick={() => setShowReply(true)} style={actionBtn}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>
