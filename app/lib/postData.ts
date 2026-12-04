@@ -64,8 +64,8 @@ async function fetchPostRow(id: string, extra: string, cache?: RequestInit): Pro
   return row;
 }
 
-/** Light fetch (no images) — for page metadata. */
-export const fetchPost = (id: string) => fetchPostRow(id, "");
+/** Light fetch (no images) — for page metadata. Never cached: a "not found" answer must not stick for a post that was just published. */
+export const fetchPost = (id: string) => fetchPostRow(id, "", { cache: "no-store" });
 
 /** Includes imgs — never cached by Next's data cache. */
 export const fetchPostWithImages = (id: string) => fetchPostRow(id, ",imgs", { cache: "no-store" });
