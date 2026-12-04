@@ -16,7 +16,7 @@ export interface PushPayload {
 export async function POST(req: NextRequest) {
   // Init inside handler — env vars only available at runtime, not build time
   webpush.setVapidDetails(
-    "mailto:admin@civicfdse.vercel.app",
+    "mailto:admin@civicueh.vercel.app",
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!
   );

@@ -1887,7 +1887,7 @@ function PostCard({ post, onLike, onRepost, onComment, onDelete, onHide, onView,
   const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowMenuSheet(false);
-    const postUrl = `https://civicfdse.vercel.app/post/${encodeURIComponent(post.id)}`;
+    const postUrl = `https://civicueh.vercel.app/post/${encodeURIComponent(post.id)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(postUrl)}`, "_blank", "noopener,noreferrer");
   };
 

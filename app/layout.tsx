@@ -43,7 +43,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://civicfdse.vercel.app"),
+  metadataBase: new URL("https://civicueh.vercel.app"),
   title: "Civic",
   description: "La plateforme électorale et académique de l'UEH : posts, élections et vie de campus.",
   manifest: "/manifest.json",
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Civic",
     description: "La plateforme électorale et académique de l'UEH : posts, élections et vie de campus.",
-    url: "https://civicfdse.vercel.app",
+    url: "https://civicueh.vercel.app",
     siteName: "Civic",
     images: [{ url: "/og-default.png", width: 1200, height: 630 }],
     locale: "fr_FR",
